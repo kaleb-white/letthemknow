@@ -9,7 +9,7 @@ import (
 
 const SOURCE_INITIALIZER = "db_table_initializer"
 
-var initialized map[string]bool
+var initialized map[string]bool = map[string]bool{}
 
 func InitializeTable(ctx context.Context, sql string, tableName string) error {
 	log.Log(SOURCE_INITIALIZER, fmt.Sprintf("Initializing table: %s", tableName), log.INFO)
@@ -18,12 +18,11 @@ func InitializeTable(ctx context.Context, sql string, tableName string) error {
 	if !initialized[tableName] {
 		conn, err := GetConnection()
 		if err != nil {
-			log.Log(SOURCE_INITIALIZER, fmt.Sprintf("Error while getting conn %s: %s", tableName, err.Error()), log.ERROR)
+			log.Log(SOURCE_INITIALIZER, fmt.Sprintf("Error while getting conn to initialize table %s: %s", tableName, err.Error()), log.ERROR)
+			return err
 		}
-		defer conn.Close()
 
 		// Run initialization
-
 		_, err = conn.ExecContext(ctx, sql)
 		if err != nil {
 			log.Log(SOURCE_INITIALIZER, fmt.Sprintf("Error during initialization of table %s: %s", tableName, err.Error()), log.ERROR)

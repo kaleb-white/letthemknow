@@ -18,7 +18,7 @@ RUN apk add go sqlite
 COPY --from=init /message-server /message-server
 
 # Mkdir for data, don't persist
-RUN mkdir -p /data/ && touch /data/sqlite.sq3
+RUN mkdir -p /data/ && touch /data/db.sqlite && mkdir -p /data/tmp
 
 WORKDIR /message-server
 
@@ -43,9 +43,8 @@ FROM alpine:latest AS api
 
 # Persist data
 VOLUME /data/
-RUN mkdir -p /data/ && touch /data/sqlite.sq3
+RUN mkdir -p /data/ && touch /data/db.sqlite
 
 COPY --from=build /bin/message-server /bin/message-server
 
-CMD ["/bin/message-server"]
-
+CMD ["sh", "-c", "/bin/message-server 2>&1"]

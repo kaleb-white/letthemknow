@@ -87,6 +87,10 @@ func Configure(stdout, stderr io.Writer, getenv func(string) string) {
 
 func Log(source string, msg string, logLevel ...LogLevel) {
 	ll := determineLogLevel(logLevel)
+
+	if !logLevelShouldLog(ll) {
+		return
+	}
 	
 	var builtMsg strings.Builder
 
@@ -99,12 +103,12 @@ func Log(source string, msg string, logLevel ...LogLevel) {
 	fmt.Fprintf(&builtMsg, " [%s] ", ll.String())
 
 	// Write source
-	fmt.Fprintf(&builtMsg, "src %s: %s\n", source, msg)
+	fmt.Fprintf(&builtMsg, "%s: %s\n", source, msg)
 
 	// Write out
 	if determineLogLevel(logLevel) == ERROR {
 		fmt.Fprint(stdErr, builtMsg.String())
-	} else if logLevelShouldLog(determineLogLevel(logLevel)) {
+	} else {
 		fmt.Fprint(stdOut, builtMsg.String())
 	}
 }

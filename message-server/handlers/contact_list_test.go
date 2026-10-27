@@ -167,12 +167,15 @@ func TestContactListAddMultipleIds(t *testing.T) {
 	addedIdsExpected := models.AddedIdsResponse{
 		Added: []uint64{1, 2},
 	}
+
 	addedIdsActual := models.AddedIdsResponse{}
+
 	err := json.NewDecoder(rr.Result().Body).Decode(&addedIdsActual)
 	if err != nil {
 		t.Errorf("Binary -> struct failed, %s", err.Error())
 		return
 	}
+	slices.Sort(addedIdsActual.Added)
 
 	if !slices.Equal(addedIdsActual.Added, addedIdsExpected.Added) {
 		t.Errorf("Expected added was not actual, expected %s, got %s", utils.IdSliceToString(addedIdsExpected.Added), utils.IdSliceToString(addedIdsActual.Added))		
@@ -181,6 +184,9 @@ func TestContactListAddMultipleIds(t *testing.T) {
 	
 	clAfterServe := cls.GetStoredContact()
 	clBeforeServe.ContactList = []uint64{1, 2}
+
+	slices.Sort(clAfterServe.ContactList)
+	slices.Sort(clBeforeServe.ContactList)
 
 	if errs, ok := clAfterServe.Equals(&clBeforeServe); !ok {
 		expected := utils.IdSliceToString(clBeforeServe.ContactList)

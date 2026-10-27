@@ -57,7 +57,6 @@ func (_ ContactListStore) Read(ctx context.Context, Id uint64) (models.ContactLi
 		log.Log(SQLITE_CONTACT_LIST, e, log.INFO)
 		return c, utils.NewStoreError(e, http.StatusInternalServerError)
 	}
-	defer conn.Close()
 	
 	// Use statement singleton
 	preparedSql := CONTACT_LIST_PREPARED_SQL["Read"]
@@ -106,7 +105,6 @@ func (_ ContactListStore) Write(ctx context.Context, c *models.ContactList) (uin
 		log.Log(SQLITE_CONTACT_LIST, e, log.INFO)
 		return 0, utils.NewStoreError(e, http.StatusInternalServerError) 
 	}
-	defer conn.Close()
 	
 	// Use statement singleton: zero value Id means new
 	var preparedSql PreparedSql	
@@ -168,7 +166,6 @@ func (_ ContactListStore) Delete(ctx context.Context, Id uint64) (uint64, utils.
 		log.Log(SQLITE_CONTACT_LIST, e, log.INFO)
 		return 0, utils.NewStoreError(e, http.StatusInternalServerError) 
 	}
-	defer conn.Close()
 	
 	// Use statement singleton
 	preparedSql := CONTACT_LIST_PREPARED_SQL["Delete"]

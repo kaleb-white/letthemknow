@@ -14,11 +14,14 @@ import (
 	"github.com/kaleb-white/letthemknow/message-server/sqlite"
 )
 
+const SOURCE = "main"
+
 // Centralized dependency injection and initialization
 func initialize(ctx context.Context) (*models.Config, error) {
 	c := models.Config{}
 	
 	contactStore := sqlite.ContactStore{}
+	log.Log(SOURCE, "Initializing contact store...", log.DEBUG)
 	err := contactStore.Init(ctx)
 	if err != nil {
 		return &c, err
@@ -26,6 +29,7 @@ func initialize(ctx context.Context) (*models.Config, error) {
 	c.ContactStore = contactStore
 
 	contactListStore := sqlite.ContactListStore{}
+	log.Log(SOURCE, "Initializing contact list store...", log.DEBUG)
 	err = contactListStore.Init(ctx)
 	if err != nil {
 		return &c, err
@@ -55,22 +59,25 @@ func run(
 	args []string,
 	getenv func(string) string,
 ) error {
+	// Register logging package with given stdout, err
+	log.Configure(stdout, stderr, getenv)
+
+	log.Log(SOURCE, "Opening db...", log.INFO)
 	sqlite.OpenDB()
 	defer sqlite.CloseDB()
 
 	ctx, cancel := signal.NotifyContext(ctx, os.Interrupt)
 	defer cancel()
 
-	// Register logging package with given stdout, err
-	log.Configure(stdout, stderr, getenv)
-
 	// Run initialization
+	log.Log(SOURCE, "Running initialization...", log.INFO)
 	c, err := initialize(ctx)
 	if err != nil {
 		return err
 	}
 	
 	// Build server	
+	log.Log(SOURCE, "Creating server...", log.INFO)
 	s := NewServer(c)
 
 	// Build uri
@@ -85,6 +92,7 @@ func run(
 	uri := fmt.Sprintf("%s:%s", url, port)	
 
 	// Run server and return result
+	log.Log(SOURCE, fmt.Sprintf("Starting api on %s...", uri), log.INFO)
 	return http.ListenAndServe(uri, s)
 }
 

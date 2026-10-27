@@ -108,7 +108,7 @@ for RUN_TARGET in "${RUN_TARGETS[@]}"; do
 				log "$RUN_TARGET not found, starting..."
 			fi
 			
-			docker run -p "${API_PORT}:${API_PORT}" -d --name $RUN_TARGET --env-file .env $RUN_TARGET > /dev/null
+			docker run -p "${API_PORT}:${API_PORT}" -d --name $RUN_TARGET --env-file .env $RUN_TARGET > /dev/null 2>&1
 			;;
 		nginx)
 			log "Running nginx..."

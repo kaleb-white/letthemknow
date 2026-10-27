@@ -19,7 +19,7 @@ type PreparedSql struct {
 	PreparedSql            *sql.Stmt
 }
 
-func (p *PreparedSql) tryAndPrepare(ctx context.Context, conn *sql.Conn) (*sql.Stmt, error) {
+func (p *PreparedSql) tryAndPrepare(ctx context.Context, conn *sql.DB) (*sql.Stmt, error) {
 	log.Log(SOURCE_SQL_HELPERS, fmt.Sprintf("Preparing operation %s", p.OperationName), log.INFO)
 	log.Log(SOURCE_SQL_HELPERS, fmt.Sprintf("Sql: %s", p.RawSql), log.DEBUG)
 	preparedSql, err := conn.PrepareContext(ctx, p.RawSql)
@@ -32,7 +32,7 @@ func (p *PreparedSql) tryAndPrepare(ctx context.Context, conn *sql.Conn) (*sql.S
 	return preparedSql, nil
 }
 
-func (p *PreparedSql) GetPreparedStatement(ctx context.Context, conn *sql.Conn) (*sql.Stmt, error) {
+func (p *PreparedSql) GetPreparedStatement(ctx context.Context, conn *sql.DB) (*sql.Stmt, error) {
 	switch {
 	case p.ErrorDuringPreparation: 
 		preparedSql, err := p.tryAndPrepare(ctx, conn)

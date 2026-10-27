@@ -15,123 +15,130 @@ func AddRoutes(
 	mux *http.ServeMux,
 	config *models.Config,
 ) {
+	baseChain := middleware.Chain{middleware.DebugLogRequest}
+
+	/* ----- Must have int id slug ----- */
+	hasIdSlug := func(h http.Handler) http.Handler {return middleware.HasSlugs(h, []string{"id"})}
+	hasId := append(baseChain, hasIdSlug)
+
 	
 	/* ----- Contacts ----- */
 	// Read
+
 	mux.Handle("GET /api/v1/contacts/{id}",
-		middleware.HasSlugs(
+		hasId.FinishWith(
 			handlers.HandleReadContact(
 				config.ContactStore, 
 				getenv,
 			),
-			[]string{"id"},
 		),
 	)
 
 	// Write
 	mux.Handle("POST /api/v1/contacts",
-		handlers.HandleWriteContact(
-			config.ContactStore,
-			getenv,
+		baseChain.FinishWith(
+			handlers.HandleWriteContact(
+				config.ContactStore,
+				getenv,
+			),
 		),
 	)
 
 	// Update
 	mux.Handle("POST /api/v1/contacts/{id}",
-		middleware.HasSlugs(
+		hasId.FinishWith(
 			handlers.HandleWriteContactById(
 				config.ContactStore, 
 				getenv,
 			),
-			[]string{"id"},
 		),
 	)
 
- // Delete	
- mux.Handle("DELETE /api/v1/contacts/{id}",
-		middleware.HasSlugs(
+ 	// Delete	
+	mux.Handle("DELETE /api/v1/contacts/{id}",
+ 		hasId.FinishWith(
 			handlers.HandleDeleteContact(
 				config.ContactStore, 
 				getenv,
 			),
-			[]string{"id"},
 		),
- )
+ 	)
 
 	/* ----- ContactDetails ----- */
 	// Read
 	mux.Handle("GET /api/v1/contactDetails/{id}",
-		middleware.HasSlugs(
+		hasId.FinishWith(
 			handlers.HandleReadContactDetail(
 				config.ContactDetailStore, 
 				getenv,
 			),
-			[]string{"id"},
 		),
 	)
 
 	/* ----- ContactLists ----- */
 	// Read
 	mux.Handle("GET /api/v1/contactLists/{id}",
-		middleware.HasSlugs(
+		hasId.FinishWith(
 			handlers.HandleReadContactList(
 				config.ContactListStore, 
 				getenv,
 			),
-			[]string{"id"},
 		),
 	)
 
 	// Write
 	mux.Handle("POST /api/v1/contactLists",
-		handlers.HandleWriteContactList(
-			config.ContactListStore,
-			getenv,
+		baseChain.FinishWith(
+			handlers.HandleWriteContactList(
+				config.ContactListStore,
+				getenv,
+			),
 		),
 	)
 
 	// Update
 	mux.Handle("POST /api/v1/contactLists/{id}",
-		middleware.HasSlugs(
+		hasId.FinishWith(
 			handlers.HandleWriteContactListById(
 				config.ContactListStore, 
 				getenv,
 			),
-			[]string{"id"},
 		),
 	)
 
 	// Delete	
 	mux.Handle("DELETE /api/v1/contactLists/{id}",
-		middleware.HasSlugs(
+		hasId.FinishWith(
 			handlers.HandleDeleteContactList(
 				config.ContactListStore, 
 				getenv,
 			),
-			[]string{"id"},
 		),
 	)
 
 	// Add contacts
 	mux.Handle("POST /api/v1/contactLists/{id}/addContacts",
-		middleware.HasSlugs(
+		hasId.FinishWith(
 			handlers.HandleAddContactsToContactList(
 				config.ContactListStore, 
 				config.ContactStore,
 				getenv,
 			),
-			[]string{"id"},
 		),
 	)
 
 	// Remove contacts
 	mux.Handle("DELETE /api/v1/contactLists/{id}/removeContacts",
-		middleware.HasSlugs(
+		hasId.FinishWith(
 			handlers.HandleRemoveContactsFromContactList(
 				config.ContactListStore, 
 				getenv,
 			),
-			[]string{"id"},
 		),
 	)
+
+	// 404
+	mux.Handle("/*", baseChain.FinishWith(
+		http.NotFoundHandler(),
+	))
 }

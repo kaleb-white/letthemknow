@@ -42,7 +42,6 @@ func (_ ContactDetailStore) Read(ctx context.Context, Id uint64) (models.Contact
 		log.Log(SQLITE_CONTACT_DETAIL_STORE, e, log.ERROR)
 		return c, utils.NewStoreError(e, http.StatusInternalServerError)
 	}
-	defer conn.Close()
 
 	// Use statement singleton
 	preparedSql := CONTACT_DETAIL_PREPARED_SQL["Read"]
@@ -84,7 +83,6 @@ func (_ ContactDetailStore) Delete(ctx context.Context, Id uint64) (uint64, util
 		log.Log(SQLITE_CONTACT_DETAIL_STORE, e, log.INFO)
 		return 0, utils.NewStoreError(e, http.StatusInternalServerError)
 	}
-	defer conn.Close()
 
 	// Use statement singleton
 	preparedSql := CONTACT_DETAIL_PREPARED_SQL["Delete"]

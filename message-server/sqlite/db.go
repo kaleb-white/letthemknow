@@ -1,13 +1,12 @@
 package sqlite
 
 import (
-	"context"
 	"database/sql"
 	"fmt"
 	"os"
 	"sync"
 
-	_ "modernc.org/sqlite"
+	_ "github.com/mattn/go-sqlite3"
 
 	"github.com/kaleb-white/letthemknow/message-server/log"
 )
@@ -24,7 +23,7 @@ var (
 func OpenDB() {
 	once.Do(func() {
 		log.Log(SOURCE, fmt.Sprintf("Opening db with DSN %s...", dataSourceName), log.DEBUG)
-		db, err = sql.Open("sqlite", dataSourceName)
+		db, err = sql.Open("sqlite3", dataSourceName)
 		if err != nil {
 			log.Log(SOURCE, fmt.Sprintf("Error while opening db: %s", err.Error()), log.ERROR)
 			panic(fmt.Sprintf("Error while opening db: %s", err.Error()))
@@ -32,23 +31,25 @@ func OpenDB() {
 
 		log.Log(SOURCE, "Pinging db...", log.DEBUG)
 		err = db.Ping()
+		if err != nil {
+			log.Log(SOURCE, fmt.Sprintf("Error while pinging db: %s", err.Error()), log.ERROR)
+			panic(fmt.Sprintf("Error while pinging db: %s", err.Error()))
+		}
 	})
 }
 
-func GetConnection() (*sql.Conn, error) {
+func GetConnection() (*sql.DB, error) {
+	if db == nil {
+		log.Log(SOURCE, fmt.Sprintf("Failed to open db: %s", err.Error()), log.ERROR)
+		return nil, err
+	}
+
 	if err != nil {
 		log.Log(SOURCE, fmt.Sprintf("Error while opening db: %s", err.Error()), log.ERROR)
 		return nil, err
 	}
 	
-	log.Log(SOURCE, "Fetching conn...", log.DEBUG)
-	ctx := context.Background()
-	conn, err := db.Conn(ctx)
-	if err != nil {
-		log.Log(SOURCE, fmt.Sprintf("Error while fetching connection: %s", err.Error()), log.ERROR)
-		return nil, err
-	}
-	return conn, nil
+	return db, err
 }
 
 func CloseDB() error {

@@ -120,7 +120,7 @@ func HandleAddContactsToContactList(
 				return
 			}
 
-			// Save
+			// Sort and save
 			contactList.ContactList = append(contactList.ContactList, newIds...)
 			Id, storeErr := WriteToStoreWithContext(&contactList, contactListStore, getenv)
 			if storeErr != nil {

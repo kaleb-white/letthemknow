@@ -16,7 +16,7 @@ CREATE TABLE contacts (
 	LastUpdatedBy TEXT,
 	Org TEXT	
 );
-CREATE INDEX pk_idx on contacts(Id);
+CREATE INDEX contact_list_pk_idx on contacts(Id);
 `
 
 const CONTACT_WRITE_NEW string = `

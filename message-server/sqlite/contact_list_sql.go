@@ -11,7 +11,7 @@ CREATE TABLE contact_lists (
 	LastUpdatedAtDateTime BLOB,
 	LastUpdatedBy TEXT
 );
-CREATE INDEX pk_idx on contact_lists(Id);
+CREATE INDEX contact_list_pk_idx on contact_lists(Id);
 `
 
 const CONTACT_LIST_WRITE_NEW string = `
