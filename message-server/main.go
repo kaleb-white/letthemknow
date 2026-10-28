@@ -44,7 +44,7 @@ func initialize(ctx context.Context) (*models.Config, error) {
 
 func NewServer(
     config *models.Config,
-) http.Handler {
+) *http.ServeMux {
 	mux := http.NewServeMux()
 	AddRoutes(
 			mux,
@@ -59,15 +59,18 @@ func run(
 	args []string,
 	getenv func(string) string,
 ) error {
+	s := &http.ServeMux{}
+
+	// Stop on SIGINT / SIGKILL
+	ctx, cancel := signal.NotifyContext(ctx, os.Interrupt, os.Kill)
+	defer cancel()
+
 	// Register logging package with given stdout, err
 	log.Configure(stdout, stderr, getenv)
 
 	log.Log(SOURCE, "Opening db...", log.INFO)
 	sqlite.OpenDB()
 	defer sqlite.CloseDB()
-
-	ctx, cancel := signal.NotifyContext(ctx, os.Interrupt)
-	defer cancel()
 
 	// Run initialization
 	log.Log(SOURCE, "Running initialization...", log.INFO)
@@ -78,7 +81,7 @@ func run(
 	
 	// Build server	
 	log.Log(SOURCE, "Creating server...", log.INFO)
-	s := NewServer(c)
+	s = NewServer(c)
 
 	// Build uri
 	url := getenv("API_URL")
@@ -91,9 +94,16 @@ func run(
 	}
 	uri := fmt.Sprintf("%s:%s", url, port)	
 
-	// Run server and return result
-	log.Log(SOURCE, fmt.Sprintf("Starting api on %s...", uri), log.INFO)
-	return http.ListenAndServe(uri, s)
+	// Run server
+	go func() {
+		log.Log(SOURCE, fmt.Sprintf("Starting api on %s...", uri), log.INFO)
+		err = http.ListenAndServe(uri, s)
+		cancel()
+	}()
+
+	// Exit on interrupt
+	<-ctx.Done()
+	return err
 }
 
 

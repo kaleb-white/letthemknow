@@ -136,9 +136,4 @@ func AddRoutes(
 			),
 		),
 	)
-
-	// 404
-	mux.Handle("/*", baseChain.FinishWith(
-		http.NotFoundHandler(),
-	))
 }

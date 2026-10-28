@@ -22,6 +22,7 @@ RUN mkdir -p /data/ && touch /data/db.sqlite && mkdir -p /data/tmp
 
 WORKDIR /message-server
 
+ENV CGO_ENABLED=1
 RUN --mount=type=cache,target="/root/.cache/go-build" go build -race ./...
 
 CMD ["go", "test", "./..."]
@@ -36,6 +37,7 @@ COPY --from=init /message-server /message-server
 
 WORKDIR /message-server
 
+ENV CGO_ENABLED=1
 RUN --mount=type=cache,target="/root/.cache/go-build" go build -race -o /bin/message-server ./*.go 
 
 ###### Run ######
