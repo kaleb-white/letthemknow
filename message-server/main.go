@@ -84,15 +84,15 @@ func run(
 	s = NewServer(c)
 
 	// Build uri
-	url := getenv("API_URL")
-	if url == "" {
-		return errors.New("Could not start server, env missing API_URL")
+	host := "0.0.0.0"
+	if host == "" {
+		return errors.New("Could not start server, env missing API_HOST")
 	}
 	port := getenv("API_PORT")
 	if port == "" {
 		return errors.New("Could not start server, env missing API_PORT")
 	}
-	uri := fmt.Sprintf("%s:%s", url, port)	
+	uri := fmt.Sprintf("%s:%s", host, port)	
 
 	// Run server
 	go func() {

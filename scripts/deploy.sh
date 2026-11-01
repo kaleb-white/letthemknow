@@ -41,7 +41,7 @@ while [[ $# -gt 0 ]]; do
 			exit 0
       ;;
     -*|--*)
-      echo "Unknown option $1"
+     echo "Unknown option $1"
       exit 1
       ;;
     *)
@@ -90,6 +90,18 @@ wait
 log "Sourcing .env..."
 set -a && source .env && set +a
 
+log "Creating network..."
+NETWORK_CREATE_RESULT=$(docker network create "${DOCKER_NETWORK}" 2>&1)
+if [[ $? -eq 1 ]]; then
+	# Network exists
+	log "Network create failed, assuming this means network exists"
+	log "Here's the actual error: ${NETWORK_CREATE_RESULT}"
+elif [[ $? -ne 1 ]]; then
+	log "Network created"
+else
+	error "Unexpected error during network creation: ${NETWORK_CREATE_RESULT}"
+fi
+
 log "Parsing run args $RUN_ARGS..."
 : ${RUN_ARGS:=react,nginx,api}
 RUN_TARGETS=(${RUN_ARGS//,/ })
@@ -108,17 +120,17 @@ for RUN_TARGET in "${RUN_TARGETS[@]}"; do
 				log "$RUN_TARGET not found, starting..."
 			fi
 			
-			docker run -p "${API_PORT}:${API_PORT}" -d --name $RUN_TARGET --env-file .env $RUN_TARGET > /dev/null 2>&1
+			docker run -p "${API_PORT}:${API_PORT}" --network=${DOCKER_NETWORK} -d --name $RUN_TARGET --env-file .env $RUN_TARGET > /dev/null 2>&1
 			;;
 		nginx)
 			log "Running nginx..."
-				if docker stop $RUN_TARGET > /dev/null 2>&1; then
+			if docker stop $RUN_TARGET > /dev/null 2>&1; then
 				log "Stopped $RUN_TARGET, deleting it then restarting..."
 				docker rm $RUN_TARGET > /dev/null 2>&1
 			else
 				log "$RUN_TARGET not found, starting..."
 			fi
-			docker run -p ${NGINX_PORT}:${NGINX_PORT} -d --name $RUN_TARGET --env-file .env $RUN_TARGET > /dev/null
+			docker run -p ${NGINX_PORT}:${NGINX_PORT} --network=${DOCKER_NETWORK} -d --name $RUN_TARGET --env-file .env $RUN_TARGET > /dev/null
 			;;
 		*)
 			warn "Didn't recognize run target $RUN_TARGET."

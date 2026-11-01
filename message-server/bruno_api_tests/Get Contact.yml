@@ -1,0 +1,21 @@
+info:
+  name: Get Contact
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/contacts/{{contactId}}"
+  auth: inherit
+
+runtime:
+  variables:
+    - name: contactId
+      value: "1"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
