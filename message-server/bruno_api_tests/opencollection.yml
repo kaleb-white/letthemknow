@@ -18,6 +18,10 @@ request:
   variables:
     - name: baseUrl
       value: http://localhost:2000
+    - name: contactId
+      value: "12345"
+    - name: contactListId
+      value: "1"
 bundled: false
 extensions:
   bruno:

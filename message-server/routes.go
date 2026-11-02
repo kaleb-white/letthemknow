@@ -128,7 +128,7 @@ func AddRoutes(
 	)
 
 	// Remove contacts
-	mux.Handle("DELETE /api/v1/contactLists/{id}/removeContacts",
+	mux.Handle("POST /api/v1/contactLists/{id}/removeContacts",
 		hasId.FinishWith(
 			handlers.HandleRemoveContactsFromContactList(
 				config.ContactListStore, 

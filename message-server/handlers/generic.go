@@ -66,7 +66,7 @@ func GenericDeleteHandler[
 			timeoutDur := utils.ConfiguredDuration("SQLITE_DELETE_TIMEOUT", getenv)
 			ctx, cancel := context.WithTimeout(context.Background(), timeoutDur)
 			defer cancel()
-			obj, err := store.Delete(ctx, id)
+			Id, err := store.Delete(ctx, id)
 
 			// Parse result
 			if err != nil {
@@ -76,7 +76,10 @@ func GenericDeleteHandler[
 				return
 			}
 
-			encodeErr := utils.Encode(w, r, http.StatusOK, obj)
+			resp := models.IdResponse{
+				Id: Id,
+			}
+			encodeErr := utils.Encode(w, r, http.StatusOK, resp)
 			if encodeErr != nil {
 				e := fmt.Sprintf("Failed to encode %s during delete", typeName)
 				log.Log(logSource, utils.AttributeLog(e, r), log.INFO)
@@ -98,7 +101,7 @@ func GenericWriteHandler[
 	getenv func(string) string,
 	logSource string,
 	typeName string,
-	preValidation func(M, *http.Request),
+	beforeWrite func(M, *http.Request),
 ) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
@@ -111,9 +114,6 @@ func GenericWriteHandler[
 				return
 			}
 
-			// Run prevalidation
-			preValidation(&obj, r)
-
 			// Validate input
 			var objPtr M = &obj
 			if err, errs := objPtr.Validate(); err {
@@ -122,6 +122,8 @@ func GenericWriteHandler[
 				utils.EncodeHttpError(e, http.StatusBadRequest, w, r)
 				return
 			}
+
+			beforeWrite(&obj, r)
 
 			Id, err := WriteToStoreWithContext(objPtr, store, getenv)
 			if err != nil {
@@ -149,18 +151,25 @@ func GenericWriteHandler[
 func GenericWriteByIdHandler[
 	N any,
 	M models.IdentifiableValidatable[N],
-	S models.WriteEnabledStore[N],
+	S models.ReadWriteEnabledStore[N],
 ](
 	store S,
 	getenv func(string) string,
 	logSource string,
 	typeName string,
-	preValidation func(*N, *http.Request),
+	beforeWrite func(*N, *http.Request),
 ) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			// This should already be checked by HasSlugs middleware
 			id, _ := strconv.ParseUint(r.PathValue("id"), 10, 64)
+
+			// Check existence
+			_, err := ReadFromStoreWithContext(id, store, getenv)
+			if err != nil {
+				utils.EncodeHttpError(err.Error(), err.Status(), w, r)		
+				return
+			}
 
 			// Decode JSON body
 			obj, decodeErr := utils.Decode[N](r)
@@ -171,17 +180,16 @@ func GenericWriteByIdHandler[
 				return
 			}
 
-			// Run prevalidation
-			preValidation(&obj, r)
-
 			// Validate input
 			var objPtr M = &obj
-			if err, errs := objPtr.Validate(); err {
+			if err, errs := objPtr.ValidateChange(); err {
 				e := utils.PrettyPrintErrors(errs)
 				log.Log(logSource, utils.AttributeLog(e, r), log.INFO)
 				utils.EncodeHttpError(e, http.StatusBadRequest, w, r)
 				return
 			}
+
+			beforeWrite(&obj, r)
 
 			// Overwrite id for store
 			objPtr.SetId(id)

@@ -153,16 +153,17 @@ func TestCheckFieldEqualityShouldPanicNonexistent(t *testing.T) {
 	utils.CheckFieldEquality(c1, c2, &fields, &errs)
 }
 
-func TestCheckRequiredFieldsArentDefaultNoErrors(t *testing.T) {
+func TestValidateRequestNoErrors(t *testing.T) {
 	c := models.Contact{
 		Id: 123,
 		Phone: 123,
 	}
 
 	errs := []error{}
-	fields := []string{"Id", "Phone"}
+	requiredFields := []string{"Id", "Phone"}
+	bannedFields := []string{}
 
-	utils.CheckRequiredFieldsArentDefault(c, &fields, &errs)
+	utils.ValidateRequest(c, &requiredFields, &bannedFields, &errs)
 
 	if len(errs) > 0 {
 		t.Errorf("Should've gotten 0 errors, received more than 0")
@@ -170,16 +171,35 @@ func TestCheckRequiredFieldsArentDefaultNoErrors(t *testing.T) {
 	}	
 }
 
-func TestCheckRequiredFieldsArentDefaultSomeErrors(t *testing.T) {
+func TestValidateRequestSomeErrors(t *testing.T) {
 	c := models.Contact{
 		Id: 123,
 		Phone: 123,
 	}
 
 	errs := []error{}
-	fields := []string{"Id", "Phone", "Phone1"}
+	requiredFields := []string{"Id", "Phone", "Phone1"}
+	bannedFields := []string{}
 
-	utils.CheckRequiredFieldsArentDefault(c, &fields, &errs)
+	utils.ValidateRequest(c, &requiredFields, &bannedFields, &errs)
+
+	if len(errs) != 1 {
+		t.Errorf("Should've gotten 1 error, received %d.", len(errs))
+		fmt.Println(utils.PrettyPrintErrors(errs))
+	}	
+}
+
+func TestValidateRequestBannedFieldAdded(t *testing.T) {
+	c := models.Contact{
+		Id: 123,
+		Phone: 123,
+	}
+
+	errs := []error{}
+	requiredFields := []string{"Id"}
+	bannedFields := []string{"Phone"}
+
+	utils.ValidateRequest(c, &requiredFields, &bannedFields, &errs)
 
 	if len(errs) != 1 {
 		t.Errorf("Should've gotten 1 error, received %d.", len(errs))

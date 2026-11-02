@@ -1,0 +1,28 @@
+info:
+  name: Create Contact
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/contacts"
+  body:
+    type: json
+    data: |-
+      {
+        "phone": 1234,
+        "firstName": "abcd",
+        "lastName": "abcd",
+        "fullName": "",
+        "org": ""
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: '{ phone: "", phone2: "", phone3: "", firstName: "", lastName: "", fullName: "", org: "", }'

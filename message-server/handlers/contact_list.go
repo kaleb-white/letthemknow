@@ -40,8 +40,6 @@ func HandleWriteContactListById(contactListStore models.ContactListStore, getenv
 		SOURCE_CONTACT_LIST_HANDLER, 
 		"ContactList", 
 		func(c *models.ContactList, r *http.Request) {
-			c.CreatedBy = utils.GetAttribution(r.Context())
-			c.CreatedAtDateTime = time.Now()			
 			c.LastUpdatedBy = utils.GetAttribution(r.Context())
 			c.LastUpdatedAtDateTime = time.Now()
 	})

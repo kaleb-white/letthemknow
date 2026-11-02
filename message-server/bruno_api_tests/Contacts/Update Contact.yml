@@ -1,0 +1,22 @@
+info:
+  name: Update Contact
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/contacts/{{contactId}}"
+  body:
+    type: json
+    data: |-
+      {
+        "phone": 1245
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

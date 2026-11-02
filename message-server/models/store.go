@@ -27,3 +27,8 @@ type DeleteEnabledStore[T any] interface {
 	// The environment configured timeout. Pass getenv function.
 	DeleteTimeout(func (string) string) time.Duration
 }
+
+type ReadWriteEnabledStore[T any] interface {
+	ReadEnabledStore[T]
+	WriteEnabledStore[T]
+}

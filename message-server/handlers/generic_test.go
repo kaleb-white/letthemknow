@@ -127,12 +127,9 @@ func TestWriteHandlerGoldenPath(t *testing.T)          {
 	genericTestMux.Handle("/TestGenericWriteHandlerGoldenPath/{id}", h)
 
 	r := utils.GenerateRequest(t, "POST", path, models.Contact{
-		Id: 2,
 		Phone: 66666666,
 		FirstName: "asdf",
 		LastName: "fdsa",
-		CreatedBy: "alalal",
-		LastUpdatedBy: "lalalal",
 	})
 	rr := httptest.NewRecorder()
 
@@ -167,12 +164,8 @@ func TestWriteHandlerByIdGoldenPath(t *testing.T)      {
 	genericTestMux.Handle("/TestGenericWriteHandlerByIdGoldenPath/{id}", h)
 
 	newContact := models.Contact{
-		Id: 2,
-		Phone: 66666666,
 		FirstName: "asdf",
 		LastName: "fdsa",
-		CreatedBy: "alalal",
-		LastUpdatedBy: "lalalal",
 	}
 
 	r := utils.GenerateRequest(t, "POST", path, newContact)
@@ -214,12 +207,9 @@ func TestWriteHandlerByIdMissingId(t *testing.T)			 {
 	genericTestMux.Handle("/TestGenericWriteHandlerByIdMissingId/{id}", h)
 
 	r := utils.GenerateRequest(t, "POST", path, models.Contact{
-		Id: 2,
 		Phone: 66666666,
 		FirstName: "asdf",
 		LastName: "fdsa",
-		CreatedBy: "alalal",
-		LastUpdatedBy: "lalalal",
 	})
 	rr := httptest.NewRecorder()
 

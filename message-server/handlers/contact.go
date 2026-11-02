@@ -37,9 +37,6 @@ func HandleWriteContactById(contactStore models.ContactStore, getenv func(string
 		SOURCE_CONTACT_HANDLERS, 
 		"Contact",
 		func(c *models.Contact, r *http.Request) {
-			// Set before validation
-			c.CreatedBy = utils.GetAttribution(r.Context())
-			c.CreatedAtDateTime = time.Now()			
 			c.LastUpdatedBy = utils.GetAttribution(r.Context())
 			c.LastUpdatedAtDateTime = time.Now()
 		},

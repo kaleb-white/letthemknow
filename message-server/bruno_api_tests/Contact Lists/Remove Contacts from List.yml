@@ -1,0 +1,22 @@
+info:
+  name: Remove Contacts from List
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/contactLists/{{contactListId}}/removeContacts"
+  body:
+    type: json
+    data: |-
+      {
+        "ids": [1, 2, 3]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

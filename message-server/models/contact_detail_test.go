@@ -49,7 +49,7 @@ func TestContactDetail(t *testing.T) {
 		baseContactDetail.FirstName = ""
 		err, errs := baseContactDetail.Validate()
 		if !err {
-			t.Errorf("Invalid schema (missing Phone, Id) should not pass validation.")
+			t.Errorf("Invalid schema (missing Phone, FirstName) should not pass validation.")
 		}
 		if len(errs) != 2 {
 			t.Errorf("Expected two errors. Got %d. %s", len(errs), utils.PrettyPrintErrors(errs))

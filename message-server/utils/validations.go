@@ -72,16 +72,25 @@ func CheckFieldEquality(this any, other any, fields *[]string, result *[]error) 
 	return wasError
 }
 
-func CheckRequiredFieldsArentDefault(i any, fields *[]string, result *[]error) bool {
+func ValidateRequest(i any, requiredFields *[]string, bannedFields *[]string, result *[]error) bool {
 	wasError := false
 
 	s := reflect.ValueOf(i)
-	for _, field := range *fields {
+	for _, field := range *requiredFields {
 		val := s.FieldByName(field)
 		
 		if !val.IsValid() || val.IsZero() {
 			wasError = true
-			*result = append(*result, fmt.Errorf("%s is required, found an empty string.", field))	
+			*result = append(*result, fmt.Errorf("%s is required, found an empty string", field))	
+		}
+	}
+
+	for _, field := range *bannedFields {
+		val := s.FieldByName(field)
+		
+		if val.IsValid() && !val.IsZero() {
+			wasError = true
+			*result = append(*result, fmt.Errorf("Tried to write to system field %s", field))	
 		}
 	}
 

@@ -46,19 +46,20 @@ func (c *Contact) Validate() (bool, []error) {
 	collectedErrors := make([]error, 0, 10)
 
 	// Check requiredFields
-	requiredFields := []string{"Phone", "FirstName", "CreatedBy", "LastUpdatedBy"}
-	wasError := utils.CheckRequiredFieldsArentDefault(*c, &requiredFields, &collectedErrors)
+	requiredFields := []string{"Phone", "FirstName", "LastName"}
+	bannedFields := []string{"Id", "CreatedAtDateTime", "CreatedBy", "ListMembership", "LastUpdatedAtDateTime", "LastUpdateBy"}
+	wasError := utils.ValidateRequest(*c, &requiredFields, &bannedFields, &collectedErrors)
 
-	// Check datetimes are current
-	if c.CreatedAtDateTime.Compare(time.Now()) == 1 {
-		collectedErrors = append(collectedErrors, errors.New("CreatedAtDateTime must be in the past (use time.Now())."))
-		wasError = true
-	}
+	return wasError, collectedErrors
+}
 
-	if c.LastUpdatedAtDateTime.Compare(time.Now()) == 1 {
-		collectedErrors = append(collectedErrors, errors.New("LastUpdatedAtDateTime must be in the past (use time.Now())."))
-		wasError = true
-	}
+func (c *Contact) ValidateChange() (bool, []error) {
+	collectedErrors := make([]error, 0, 10)
+
+	// Check requiredFields
+	requiredFields := []string{}
+	bannedFields := []string{"Id", "CreatedAtDateTime", "CreatedBy", "ListMembership", "LastUpdatedAtDateTime", "LastUpdateBy"}
+	wasError := utils.ValidateRequest(*c, &requiredFields, &bannedFields, &collectedErrors)
 
 	return wasError, collectedErrors
 }
