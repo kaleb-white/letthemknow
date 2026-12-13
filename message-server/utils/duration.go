@@ -24,5 +24,5 @@ func ConfiguredDuration(key string, getenv func(string) string) time.Duration {
 		dur = 10000
 	}
 
-	return time.Duration(dur) * time.Millisecond	
+	return time.Duration(dur) * time.Millisecond
 }

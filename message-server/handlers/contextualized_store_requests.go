@@ -8,44 +8,43 @@ import (
 )
 
 func ReadFromStoreWithContext[
-	N any, 
+	N any,
 	S models.ReadEnabledStore[N],
 ](
 	id uint64,
 	store S,
 	getenv func(string) string,
 ) (N, utils.StoreError) {
-	timeoutDur := store.ReadTimeout(getenv)	
+	timeoutDur := store.ReadTimeout(getenv)
 	ctx, cancel := context.WithTimeout(context.Background(), timeoutDur)
 	defer cancel()
 	return store.Read(ctx, id)
 }
 
 func DeleteFromStoreWithContext[
-	N any, 
+	N any,
 	S models.ReadEnabledStore[N],
 ](
 	id uint64,
 	store S,
 	getenv func(string) string,
 ) (N, utils.StoreError) {
-	timeoutDur := store.ReadTimeout(getenv)	
+	timeoutDur := store.ReadTimeout(getenv)
 	ctx, cancel := context.WithTimeout(context.Background(), timeoutDur)
 	defer cancel()
 	return store.Read(ctx, id)
 }
 
 func WriteToStoreWithContext[
-	N any, 
+	N any,
 	S models.WriteEnabledStore[N],
 ](
 	obj *N,
 	store S,
 	getenv func(string) string,
 ) (uint64, utils.StoreError) {
-	timeoutDur := store.WriteTimeout(getenv)	
+	timeoutDur := store.WriteTimeout(getenv)
 	ctx, cancel := context.WithTimeout(context.Background(), timeoutDur)
 	defer cancel()
 	return store.Write(ctx, obj)
 }
-

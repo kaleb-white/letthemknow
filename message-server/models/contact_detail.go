@@ -1,31 +1,31 @@
 package models
 
 import (
-	"time"
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/kaleb-white/letthemknow/message-server/utils"
 )
 
 type ContactDetail struct {
-	Id uint64
-	Phone uint64
-	FirstName string
-	LastName string
+	Id                    uint64
+	Phone                 uint64
+	FirstName             string
+	LastName              string
 	LastUpdatedAtDateTime time.Time
-	LastUpdatedBy string
-	Org string	
+	LastUpdatedBy         string
+	Org                   string
 }
 
 type ContactDetailStore interface {
 	Init(context.Context) error
 	Read(context.Context, uint64) (ContactDetail, utils.StoreError)
 	Delete(context.Context, uint64) (uint64, utils.StoreError)
-	ReadTimeout(func (string) string) time.Duration
-	WriteTimeout(func (string) string) time.Duration
-	DeleteTimeout(func (string) string) time.Duration
+	ReadTimeout(func(string) string) time.Duration
+	WriteTimeout(func(string) string) time.Duration
+	DeleteTimeout(func(string) string) time.Duration
 }
 
 func (c *ContactDetail) SetId(Id uint64) {

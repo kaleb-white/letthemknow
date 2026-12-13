@@ -1,0 +1,80 @@
+package oauth2_test
+
+import (
+	"encoding/base64"
+	"testing"
+
+	"github.com/kaleb-white/letthemknow/message-server/models"
+	"github.com/kaleb-white/letthemknow/message-server/services/oauth2/oauth2"
+)
+
+func TestValidateRS256Valid1(t *testing.T) {
+	// Raw Token
+	jose := "eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJTSFVKeWJWOUgtTTF0aVpleHNGckYwbmZWbVVPUXlFd2hXMWxSRWJyY3A0In0"
+	payload := "eyJleHAiOjE3OTU4MTc0NTksImlhdCI6MTc5NTgxNzE1OSwianRpIjoib25ydHJvOmE3YmZmMDljLTJhZWUtNzc1Ni05NDBlLTJkYTU4NDM4ZWJjOCIsImlzcyI6Imh0dHA6Ly8xMjcuMC4wLjE6ODA4MC9yZWFsbXMvbGV0dGhlbWtub3ciLCJhdWQiOiJhY2NvdW50Iiwic3ViIjoiYmEwNzhhODMtODQ4NS00ZmMwLWIyZjItZDRkNzA0MmUxM2QzIiwidHlwIjoiQmVhcmVyIiwiYXpwIjoibGV0dGhlbWtub3ctY2xpZW50LXBvb2wiLCJzaWQiOiJBWkp0U2p4MXg0MXVta29GT1d0cmp2cy0iLCJhY3IiOiIxIiwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbImRlZmF1bHQtcm9sZXMtbGV0dGhlbWtub3ciLCJvZmZsaW5lX2FjY2VzcyIsInVtYV9hdXRob3JpemF0aW9uIl19LCJyZXNvdXJjZV9hY2Nlc3MiOnsiYWNjb3VudCI6eyJyb2xlcyI6WyJtYW5hZ2UtYWNjb3VudCIsIm1hbmFnZS1hY2NvdW50LWxpbmtzIiwidmlldy1wcm9maWxlIl19fSwic2NvcGUiOiJlbWFpbCBncm91cHMgcHJvZmlsZSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlLCJuYW1lIjoiYSBiIiwiZ3JvdXBzIjpbIi9hZG1pbiJdLCJwcmVmZXJyZWRfdXNlcm5hbWUiOiJ0ZXN0IiwiZ2l2ZW5fbmFtZSI6ImEiLCJmYW1pbHlfbmFtZSI6ImIiLCJlbWFpbCI6ImouZWFzZGUzQGdtYWlsLmNvbSJ9"
+	// https://www.rfc-editor.org/info/rfc7515#section-5.2
+	signingInput := []byte(string(jose) + "." + string(payload))
+	sig, _ := base64.RawURLEncoding.DecodeString("ImUZO63Axwplk6NGwcC0erpYPhITbeXupcn_9dg7G6TBriL84AOJYrbD5Sfj8P1HNiywPsFe3PBiUP2JoMg7D32uV1ot-oZPjZQ9j95HsTI2NgISGqWRCs6OtDNaEMmv6XqI4pp2uXgegUiItp0LQzMMZuatH9xJ0UjDUwAtJk_xHxYcX8Si771_RxnRar8kEzTZU26AeNMpGvQG5_RfDcqpILeeBSF7EzZds0xQh-JHYkUOCCdTxrP4raVuQOeGRt3eSiEYVW0G7Js-u2MOyKzbDmjtbIJr0r3ITGavdiVxTWSyWf6mIQmhZv6mY65cghzsV4OBatA8N39gsywnRQ")
+
+	// Key
+	jwk := models.JWK{
+		RsaPublicKeyModulo:   "ymCGYhY6q3MD3TQcxBMz0g-Q132ya_wuyNB6xWBY0zoQaO7Mr8G5w6S16ZhQwiqEOKM-DJiabjNYbsj5CbefL8FTHWsSQ7nil547bUuDDEY3Jy2WHYc4Yelbf9lt2Kq1k-0A0tgInef1XlhSHas_8CkQkV3v5KE2gTrlS7TXNpkilX2Q0RuRgkqZWt4SdDt6_65R-LTRHQ-NO6dFsE5NF-5hIjbMdKdMVlOvEwnOf5yJipjeRcesrLXrQYSYvvaf3DUq3Q2eUvUReY1K52vCAH-6O_ZAKHcbOc9o_LiM9Xpm7Inf6_-ZFimvOaWRZufFatxcsThWlLO5TpdJe-D3Dw",
+		RsaPublicKeyExponent: "AQAB",
+	}
+
+	isValid := oauth2.RS256{}.Validate(signingInput, sig, &jwk)
+	if isValid != nil {
+		t.Errorf("Expected nil error, got non-nil")
+	}
+}
+
+func TestValidateRS256Valid2(t *testing.T) {
+	// Raw Token
+	jose := "eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJTSFVKeWJWOUgtTTF0aVpleHNGckYwbmZWbVVPUXlFd2hXMWxSRWJyY3A0In0"
+	payload := "eyJleHAiOjE3OTY0ODYyNDgsImlhdCI6MTc5NjQ4NTk0OCwianRpIjoib25ydHJvOjg0NDY5NWY0LTQyMjUtNWRkMi1jNWY0LTkyMjkxOTI3NWM0MSIsImlzcyI6Imh0dHA6Ly8xMjcuMC4wLjE6ODA4MC9yZWFsbXMvbGV0dGhlbWtub3ciLCJhdWQiOiJhY2NvdW50Iiwic3ViIjoiYmEwNzhhODMtODQ4NS00ZmMwLWIyZjItZDRkNzA0MmUxM2QzIiwidHlwIjoiQmVhcmVyIiwiYXpwIjoibGV0dGhlbWtub3ctY2xpZW50LXBvb2wiLCJzaWQiOiJfS2JLSEVMeXh5cEpKSzlSNEhYUjdhQnkiLCJhY3IiOiIxIiwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbImRlZmF1bHQtcm9sZXMtbGV0dGhlbWtub3ciLCJvZmZsaW5lX2FjY2VzcyIsInVtYV9hdXRob3JpemF0aW9uIl19LCJyZXNvdXJjZV9hY2Nlc3MiOnsiYWNjb3VudCI6eyJyb2xlcyI6WyJtYW5hZ2UtYWNjb3VudCIsIm1hbmFnZS1hY2NvdW50LWxpbmtzIiwidmlldy1wcm9maWxlIl19fSwic2NvcGUiOiJlbWFpbCBncm91cHMgcHJvZmlsZSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlLCJuYW1lIjoiYSBiIiwiZ3JvdXBzIjpbIi9hZG1pbiJdLCJwcmVmZXJyZWRfdXNlcm5hbWUiOiJ0ZXN0IiwiZ2l2ZW5fbmFtZSI6ImEiLCJmYW1pbHlfbmFtZSI6ImIiLCJlbWFpbCI6ImouZWFzZGUzQGdtYWlsLmNvbSJ9"
+	// https://www.rfc-editor.org/info/rfc7515#section-5.2
+	signingInput := []byte(string(jose) + "." + string(payload))
+	sig, _ := base64.RawURLEncoding.DecodeString("h_wZ4tzKpPvwUtZquZH2Gp6GAwo2X8Z2yUzU2LYPFWro0aqR200-NRDNjCttOyFzxqpZpWDp6idoHsfTh-HF9qX_KDnBdI3B1Pdi4C8-jI_ZvO31t0srdNvrPadl2s3w5AcgM2H2IEzyJw00h4Gc2C7KEhsfZ0zbJSfQR07g2SLXYnhp7KmB1JgBl9mBRuISjnphLbSPEHzWj7_XHBKRYED_lDWsDb9jUaNuriiJZv94W0nWyv0Gr1HJrKMyujpUgSj13I4q6ck-hBwRXFdftSmKWQHpUT8DVKNesDLEMSX68oDoYtjEtxEIpA4ivGqq24SG8lz8uoBgvS10eS4buw")
+
+	// Key
+	jwk := models.JWK{
+		RsaPublicKeyModulo:   "ymCGYhY6q3MD3TQcxBMz0g-Q132ya_wuyNB6xWBY0zoQaO7Mr8G5w6S16ZhQwiqEOKM-DJiabjNYbsj5CbefL8FTHWsSQ7nil547bUuDDEY3Jy2WHYc4Yelbf9lt2Kq1k-0A0tgInef1XlhSHas_8CkQkV3v5KE2gTrlS7TXNpkilX2Q0RuRgkqZWt4SdDt6_65R-LTRHQ-NO6dFsE5NF-5hIjbMdKdMVlOvEwnOf5yJipjeRcesrLXrQYSYvvaf3DUq3Q2eUvUReY1K52vCAH-6O_ZAKHcbOc9o_LiM9Xpm7Inf6_-ZFimvOaWRZufFatxcsThWlLO5TpdJe-D3Dw",
+		RsaPublicKeyExponent: "AQAB",
+	}
+
+	isValid := oauth2.RS256{}.Validate(signingInput, sig, &jwk)
+	if isValid != nil {
+		t.Errorf("Expected nil error, got non-nil")
+	}
+}
+
+func TestValidateRS256Invalid(t *testing.T) {
+	// Raw Token
+	jose := "eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJTSFVKeWJWOUgtTTF0aVpleHNGckYwbmZWvVVPUXlFd2hXMWxSRWJyY3A0In0"
+	payload:= "eyJleHAiOjE3OTU4MTc0NTksImlhdCI6MTc5NTgxNzE1OSwianRpIjoib25ydHJvOmE3YmZmMDljLTJhZWUtNzc1Ni05NDBlLTJkYTU4NDM4ZWJjOCIsImlzcyI6Imh0dHA6Ly8xMjcuMC4wLjE6ODA4MC9yZWFsbXMvbGV0dGhlbWtub3ciLCJhdWQiOiJhY2NvdW50Iiwic3ViIjoiYmEwNzhhODMtODQ4NS00ZmMwLWIyZjItZDRkNzA0MmUxM2QzIiwidHlwIjoiQmVhcmVyIiwiYXpwIjoibGV0dGhlbWtub3ctY2xpZW50LXBvb2wiLCJzaWQiOiJBWkp0U2p4MXg0MXVta29GT1d0cmp2cy0iLCJhY3IiOiIxIiwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbImRlZmF1bHQtcm9sZXMtbGV0dGhlbWtub3ciLCJvZmZsaW5lX2FjY2VzcyIsInVtYV9hdXRob3JpemF0aW9uIl19LCJyZXNvdXJjZV9hY2Nlc3MiOnsiYWNjb3VudCI6eyJyb2xlcyI6WyJtYW5hZ2UtYWNjb3VudCIsIm1hbmFnZS1hY2NvdW50LWxpbmtzIiwidmlldy1wcm9maWxlIl19fSwic2NvcGUiOiJlbWFpbCBncm91cHMgcHJvZmlsZSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlLCJuYW1lIjoiYSBiIiwiZ3JvdXBzIjpbIi9hZG1pbiJdLCJwcmVmZXJyZWRfdXNlcm5hbWUiOiJ0ZXN0IiwiZ2l2ZW5fbmFtZSI6ImEiLCJmYW1pbHlfbmFtZSI6ImIiLCJlbWFpbCI6ImouZWFzZGUzQGdtYWlsLmNvbSJ9"
+	// https://www.rfc-editor.org/info/rfc7515#section-5.2
+	signingInput := []byte(jose + "." + payload)
+	sig, _ := base64.RawURLEncoding.DecodeString("ImUZO63Axwplk6NGwcC0erpYPhITbeXupcn_9dg7G6TBriL84AOJYrbD5Sfj8P1HNiywPsFe3PBiUP2JoMg7D32uV1ot-oZPjZQ9j95HsTI2NgISGqWRCs6OtDNaEMmv6XqI4pp2uXgegUiItp0LQzMMZuatH9xJ0UjDUwAtJk_xHxYcX8Si771_RxnRar8kEzTZU26AeNMpGvQG5_RfDcqpILeeBSF7EzZds0xQh-JHYkUOCCdTxrP4raVuQOeGRt3eSiEYVW0G7Js-u2MOyKzbDmjtbIJr0r3ITGavdiVxTWSyWf6mIQmhZv6mY65cghzsV4OBatA8N39gsywnRQ")
+
+	// Key
+	jwk := models.JWK{
+		RsaPublicKeyModulo:   "ymCGYhY6q3MD3TQcxBMz0g-Q132ya_wuyNB6xWBY0zoQaO7Mr8G5w6S16ZhQwiqEOKM-DJiabjNYbsj5CbefL8FTHWsSQ7nil547bUuDDEY3Jy2WHYc4Yelbf9lt2Kq1k-0A0tgInef1XlhSHas_8CkQkV3v5KE2gTrlS7TXNpkilX2Q0RuRgkqZWt4SdDt6_65R-LTRHQ-NO6dFsE5NF-5hIjbMdKdMVlOvEwnOf5yJipjeRcesrLXrQYSYvvaf3DUq3Q2eUvUReY1K52vCAH-6O_ZAKHcbOc9o_LiM9Xpm7Inf6_-ZFimvOaWRZufFatxcsThWlLO5TpdJe-D3Dw",
+		RsaPublicKeyExponent: "AQAB",
+	}
+
+	isValid := oauth2.RS256{}.Validate(signingInput, sig, &jwk)
+	if isValid == nil {
+		t.Errorf("Expected non-nil error, got nil")
+	}
+}
+
+func TestExponentDecodedCorrectly(t *testing.T) {
+	exponent, err := oauth2.DecodeExponent("AQAB")
+	if err != nil {
+		t.Errorf("Failed to decode AQAB, error %s", err.Error())
+	}
+
+	if exponent != 65537 {
+		t.Errorf("Expected AQAB == 65537, got %d", exponent)
+	}
+}

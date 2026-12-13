@@ -19,7 +19,7 @@ var genericTestMux http.ServeMux = *http.NewServeMux()
 func TestGenericReadHandlerGoldenPath(t *testing.T) {
 	cs := mocks.ContactStoreThatHasId1AndId2{}
 	h := handlers.GenericReadHandler(cs, utils.Getenv, "a", "b")
-	
+
 	path := "/TestGenericReadHandlerGoldenPath/1"
 
 	genericTestMux.Handle("/TestGenericReadHandlerGoldenPath/{id}", h)
@@ -28,13 +28,13 @@ func TestGenericReadHandlerGoldenPath(t *testing.T) {
 	rr := httptest.NewRecorder()
 
 	genericTestMux.ServeHTTP(rr, r)
-	
+
 	if status := rr.Code; status != http.StatusOK {
 		t.Errorf("Handler did not succeed, got %v wanted %v", status, http.StatusOK)
 		return
 	}
-	
-	receivedContact := models.Contact{}	
+
+	receivedContact := models.Contact{}
 
 	err := json.NewDecoder(rr.Result().Body).Decode(&receivedContact)
 	if err != nil {
@@ -50,13 +50,13 @@ func TestGenericReadHandlerGoldenPath(t *testing.T) {
 	}
 }
 
-func TestGenericReadHandlerDbTimeout(t *testing.T)     {
+func TestGenericReadHandlerDbTimeout(t *testing.T) {
 	cs := mocks.StoreThatAlwaysTimesOut{}
 	getenv := func(string) string {
 		return "100"
 	}
 	h := handlers.GenericReadHandler(cs, getenv, "a", "b")
-	
+
 	path := "/TestGenericReadHandlerDbTimeout/1"
 
 	genericTestMux.Handle("/TestGenericReadHandlerDbTimeout/{id}", h)
@@ -65,12 +65,12 @@ func TestGenericReadHandlerDbTimeout(t *testing.T)     {
 	rr := httptest.NewRecorder()
 
 	genericTestMux.ServeHTTP(rr, r)
-	
+
 	if status := rr.Code; status != mocks.TimeOutStoreTimeOutStatus {
 		t.Errorf("Handler did not return expected mock error, got %v wanted %v", status, mocks.TimeOutStoreTimeOutStatus)
 		return
 	}
-	
+
 	receivedErr := utils.CreateHttpError("", http.StatusOK)
 
 	err := json.NewDecoder(rr.Result().Body).Decode(&receivedErr)
@@ -83,13 +83,13 @@ func TestGenericReadHandlerDbTimeout(t *testing.T)     {
 		t.Errorf("Returned struct did not return expected mock error, got %v wanted %v", receivedErr.Status, mocks.TimeOutStoreTimeOutStatus)
 		return
 	}
-		
+
 }
 
-func TestGenericDeleteHandlerGoldenPath(t *testing.T)  {
+func TestGenericDeleteHandlerGoldenPath(t *testing.T) {
 	cs := mocks.StoreThatRecordsCalls{}
 	h := handlers.GenericDeleteHandler[uint64](cs, utils.Getenv, "a", "b")
-	
+
 	path := "/TestGenericDeleteHandlerGoldenPath/1"
 
 	genericTestMux.Handle("/TestGenericDeleteHandlerGoldenPath/{id}", h)
@@ -98,13 +98,13 @@ func TestGenericDeleteHandlerGoldenPath(t *testing.T)  {
 	rr := httptest.NewRecorder()
 
 	genericTestMux.ServeHTTP(rr, r)
-	
+
 	if status := rr.Code; status != http.StatusOK {
 		t.Errorf("Handler did not succeed, got %v wanted %v", status, http.StatusOK)
 		return
 	}
-	
-	var receivedContact uint64 
+
+	var receivedContact uint64
 
 	err := json.NewDecoder(rr.Result().Body).Decode(&receivedContact)
 	if err != nil {
@@ -112,35 +112,34 @@ func TestGenericDeleteHandlerGoldenPath(t *testing.T)  {
 		return
 	}
 
-
 	if cs.GetNumTimesDeleteCalled() != 1 {
 		t.Errorf("Delete was not called right num times, got %v wanted %v", cs.GetNumTimesDeleteCalled(), 1)
 	}
 }
 
-func TestWriteHandlerGoldenPath(t *testing.T)          {
+func TestWriteHandlerGoldenPath(t *testing.T) {
 	cs := mocks.StoreThatRecordsCalls{}
 	h := handlers.GenericWriteHandler(cs, utils.Getenv, "WriteHandlerGoldenPath", "contact", func(*models.Contact, *http.Request) {})
-	
+
 	path := "/TestGenericWriteHandlerGoldenPath/1"
 
 	genericTestMux.Handle("/TestGenericWriteHandlerGoldenPath/{id}", h)
 
 	r := utils.GenerateRequest(t, "POST", path, models.Contact{
-		Phone: 66666666,
+		Phone:     66666666,
 		FirstName: "asdf",
-		LastName: "fdsa",
+		LastName:  "fdsa",
 	})
 	rr := httptest.NewRecorder()
 
 	genericTestMux.ServeHTTP(rr, r)
-	
+
 	if status := rr.Code; status != http.StatusOK {
 		t.Errorf("Handler did not succeed, got %v wanted %v", status, http.StatusOK)
 		return
 	}
-	
-	var receivedContact models.IdResponse 
+
+	var receivedContact models.IdResponse
 
 	err := json.NewDecoder(rr.Result().Body).Decode(&receivedContact)
 	if err != nil {
@@ -153,19 +152,19 @@ func TestWriteHandlerGoldenPath(t *testing.T)          {
 	}
 }
 
-func TestWriteHandlerByIdGoldenPath(t *testing.T)      {
+func TestWriteHandlerByIdGoldenPath(t *testing.T) {
 	cs := mocks.ContactStoreThatWillWriteById{}
 
 	validationChange := "sdlkflsdkfjslkdfj"
-	h := handlers.GenericWriteByIdHandler(cs, utils.Getenv, "GenericWriteHandlerByIdGoldenPath", "b", func(a *models.Contact, b *http.Request) {a.FirstName = validationChange})
-	
+	h := handlers.GenericWriteByIdHandler(cs, utils.Getenv, "GenericWriteHandlerByIdGoldenPath", "b", func(a *models.Contact, b *http.Request) { a.FirstName = validationChange })
+
 	path := "/TestGenericWriteHandlerByIdGoldenPath/1"
 
 	genericTestMux.Handle("/TestGenericWriteHandlerByIdGoldenPath/{id}", h)
 
 	newContact := models.Contact{
 		FirstName: "asdf",
-		LastName: "fdsa",
+		LastName:  "fdsa",
 	}
 
 	r := utils.GenerateRequest(t, "POST", path, newContact)
@@ -178,7 +177,7 @@ func TestWriteHandlerByIdGoldenPath(t *testing.T)      {
 	}
 
 	genericTestMux.ServeHTTP(rr, r)
-	
+
 	if status := rr.Code; status != http.StatusOK {
 		t.Errorf("Handler did not succeed, got %v wanted %v", status, http.StatusOK)
 		return
@@ -197,30 +196,30 @@ func TestWriteHandlerByIdGoldenPath(t *testing.T)      {
 	}
 
 }
-func TestWriteHandlerByIdMissingId(t *testing.T)			 {
+func TestWriteHandlerByIdMissingId(t *testing.T) {
 	cs := mocks.ContactStoreThatWillWriteById{}
 
 	h := handlers.GenericWriteHandler(cs, utils.Getenv, "a", "b", func(*models.Contact, *http.Request) {})
-	
+
 	path := "/TestGenericWriteHandlerByIdMissingId/45"
 
 	genericTestMux.Handle("/TestGenericWriteHandlerByIdMissingId/{id}", h)
 
 	r := utils.GenerateRequest(t, "POST", path, models.Contact{
-		Phone: 66666666,
+		Phone:     66666666,
 		FirstName: "asdf",
-		LastName: "fdsa",
+		LastName:  "fdsa",
 	})
 	rr := httptest.NewRecorder()
 
-	// Set header 
+	// Set header
 	rr.Header().Set("Content-Type", "application/json")
 
 	// Record contact before we request and after
 	b4 := cs.GetStoredContact()
 
 	genericTestMux.ServeHTTP(rr, r)
-	
+
 	if status := rr.Code; status != http.StatusNotFound {
 		t.Errorf("Handler did not succeed, got %v wanted %v", status, http.StatusNotFound)
 		return

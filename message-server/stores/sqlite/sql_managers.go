@@ -11,10 +11,10 @@ import (
 const SOURCE_SQL_HELPERS string = "sql_managers"
 
 type PreparedSql struct {
-	OperationName				 	 string
-	Err 									 error
+	OperationName          string
+	Err                    error
 	ErrorDuringPreparation bool
-	Prepared							 bool
+	Prepared               bool
 	RawSql                 string
 	PreparedSql            *sql.Stmt
 }
@@ -28,19 +28,19 @@ func (p *PreparedSql) tryAndPrepare(ctx context.Context, conn *sql.DB) (*sql.Stm
 		log.Log(SOURCE_SQL_HELPERS, fmt.Sprintf("Error while preparing sql for operation %s: %s", p.OperationName, err.Error()))
 		return nil, err
 	}
-	
+
 	return preparedSql, nil
 }
 
 func (p *PreparedSql) GetPreparedStatement(ctx context.Context, conn *sql.DB) (*sql.Stmt, error) {
 	switch {
-	case p.ErrorDuringPreparation: 
+	case p.ErrorDuringPreparation:
 		preparedSql, err := p.tryAndPrepare(ctx, conn)
 		if err != nil {
 			p.Err = err
 			return nil, err
 		}
-		return preparedSql, nil 
+		return preparedSql, nil
 	case p.Prepared:
 		return p.PreparedSql, nil
 	default:
@@ -63,8 +63,7 @@ func (p *PreparedSql) GetPreparedStatement(ctx context.Context, conn *sql.DB) (*
 func (p *PreparedSql) Close() error {
 	if !p.Prepared {
 		return nil
-	} 
+	}
 	err := p.PreparedSql.Close()
 	return err
 }
-

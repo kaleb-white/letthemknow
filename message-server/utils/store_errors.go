@@ -6,7 +6,7 @@ type StoreError interface {
 }
 
 type storeError struct {
-	err string
+	err    string
 	status int
 }
 
@@ -20,7 +20,7 @@ func (e storeError) Status() int {
 
 func NewStoreError(err string, status int) StoreError {
 	return storeError{
-		err: err,
+		err:    err,
 		status: status,
-	}	
+	}
 }

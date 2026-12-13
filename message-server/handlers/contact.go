@@ -16,14 +16,14 @@ func HandleReadContact(contactStore models.ContactStore, getenv func(string) str
 
 func HandleWriteContact(contactStore models.ContactStore, getenv func(string) string) http.Handler {
 	return GenericWriteHandler(
-		contactStore, 
-		getenv, 
-		SOURCE_CONTACT_HANDLERS, 
+		contactStore,
+		getenv,
+		SOURCE_CONTACT_HANDLERS,
 		"Contact",
 		func(c *models.Contact, r *http.Request) {
 			// Set before validation
 			c.CreatedBy = utils.GetAttribution(r.Context())
-			c.CreatedAtDateTime = time.Now()			
+			c.CreatedAtDateTime = time.Now()
 			c.LastUpdatedBy = utils.GetAttribution(r.Context())
 			c.LastUpdatedAtDateTime = time.Now()
 		},
@@ -32,9 +32,9 @@ func HandleWriteContact(contactStore models.ContactStore, getenv func(string) st
 
 func HandleWriteContactById(contactStore models.ContactStore, getenv func(string) string) http.Handler {
 	return GenericWriteByIdHandler(
-		contactStore, 
-		getenv, 
-		SOURCE_CONTACT_HANDLERS, 
+		contactStore,
+		getenv,
+		SOURCE_CONTACT_HANDLERS,
 		"Contact",
 		func(c *models.Contact, r *http.Request) {
 			c.LastUpdatedBy = utils.GetAttribution(r.Context())

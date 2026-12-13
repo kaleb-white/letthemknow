@@ -19,7 +19,7 @@ func SetAttribution(ctx context.Context, attribution string) context.Context {
 func GetAttribution(ctx context.Context) (s string) {
 	defer func() {
 		if r := recover(); r != nil {
-			s = dfault	
+			s = dfault
 		}
 	}()
 

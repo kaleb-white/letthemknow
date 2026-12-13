@@ -28,7 +28,7 @@ func doTimeValsMatch(val1 reflect.Value, val2 reflect.Value) bool {
 func CheckFieldEquality(this any, other any, fields *[]string, result *[]error) bool {
 	if reflect.TypeOf(this) != reflect.TypeOf(other) {
 		*result = append(*result, errors.New("This and other have mismatched types."))
-		return true 
+		return true
 	}
 
 	wasError := false
@@ -45,7 +45,7 @@ func CheckFieldEquality(this any, other any, fields *[]string, result *[]error) 
 
 		// Switch on kind
 		switch thisField.Kind() {
-		case reflect.Invalid, reflect.Chan, reflect.Func, reflect.Interface: 
+		case reflect.Invalid, reflect.Chan, reflect.Func, reflect.Interface:
 			wasUnsupportedPanic = true
 			fmt.Fprintf(&unsupportedKinds, "%s ", thisField.Type())
 
@@ -53,12 +53,12 @@ func CheckFieldEquality(this any, other any, fields *[]string, result *[]error) 
 			if isTimeStruct(thisField) && !doTimeValsMatch(thisField, otherField) {
 				wasError = true
 				*result = append(*result, errors.New(field))
-			} else if !reflect.DeepEqual(thisField.Interface(), otherField.Interface()){
+			} else if !reflect.DeepEqual(thisField.Interface(), otherField.Interface()) {
 				wasError = true
 				*result = append(*result, errors.New(field))
 			}
 		default:
-			if !reflect.DeepEqual(fmt.Sprint(thisField), fmt.Sprint(otherField)){
+			if !reflect.DeepEqual(fmt.Sprint(thisField), fmt.Sprint(otherField)) {
 				wasError = true
 				*result = append(*result, errors.New(field))
 			}
@@ -78,19 +78,19 @@ func ValidateRequest(i any, requiredFields *[]string, bannedFields *[]string, re
 	s := reflect.ValueOf(i)
 	for _, field := range *requiredFields {
 		val := s.FieldByName(field)
-		
+
 		if !val.IsValid() || val.IsZero() {
 			wasError = true
-			*result = append(*result, fmt.Errorf("%s is required, found an empty string", field))	
+			*result = append(*result, fmt.Errorf("%s is required, found an empty string", field))
 		}
 	}
 
 	for _, field := range *bannedFields {
 		val := s.FieldByName(field)
-		
+
 		if val.IsValid() && !val.IsZero() {
 			wasError = true
-			*result = append(*result, fmt.Errorf("Tried to write to system field %s", field))	
+			*result = append(*result, fmt.Errorf("Tried to write to system field %s", field))
 		}
 	}
 

@@ -10,9 +10,9 @@ import (
 
 type ContactList struct {
 	Id                    uint64
-	Name 									string
-	Description						string
-	ContactList						[]uint64
+	Name                  string
+	Description           string
+	ContactList           []uint64
 	CreatedAtDateTime     time.Time
 	CreatedBy             string
 	LastUpdatedAtDateTime time.Time
@@ -24,9 +24,9 @@ type ContactListStore interface {
 	Read(context.Context, uint64) (ContactList, utils.StoreError)
 	Write(context.Context, *ContactList) (uint64, utils.StoreError)
 	Delete(context.Context, uint64) (uint64, utils.StoreError)
-	ReadTimeout(func (string) string) time.Duration
-	WriteTimeout(func (string) string) time.Duration
-	DeleteTimeout(func (string) string) time.Duration
+	ReadTimeout(func(string) string) time.Duration
+	WriteTimeout(func(string) string) time.Duration
+	DeleteTimeout(func(string) string) time.Duration
 }
 
 func (c *ContactList) SetId(Id uint64) {
@@ -36,7 +36,6 @@ func (c *ContactList) SetId(Id uint64) {
 func (c *ContactList) GetId() uint64 {
 	return c.Id
 }
-
 
 func (c *ContactList) Validate() (bool, []error) {
 	collectedErrors := make([]error, 0, 10)
@@ -72,6 +71,6 @@ func (c *ContactList) Equals(c2 *ContactList) ([]error, bool) {
 
 	fields := []string{"Name", "Description", "ContactList", "CreatedBy", "LastUpdatedBy"}
 	wasError = utils.CheckFieldEquality(*c, *c2, &fields, &errs)
-			
+
 	return errs, !wasError
 }

@@ -49,12 +49,12 @@ func TestContactListAddIdsGoldenPath(t *testing.T) {
 
 	if !slices.Equal(addedIdsActual.Added, addedIdsExpected.Added) {
 		if len(addedIdsActual.Added) > 0 {
-			t.Errorf("Expected added was not actual, expected '2', got %d", addedIdsActual.Added[0])		
+			t.Errorf("Expected added was not actual, expected '2', got %d", addedIdsActual.Added[0])
 		} else {
 			t.Errorf("Expected added was not actual, expected '2', got nothing")
 		}
 	}
-	
+
 	clAfterServe := cls.GetStoredContact()
 	clBeforeServe.ContactList = []uint64{1, 2}
 
@@ -98,11 +98,11 @@ func TestContactListRemoveIdsGoldenPath(t *testing.T) {
 
 	if !slices.Equal(removedIdsActual.Removed, removedIdsExpected.Removed) {
 		if len(removedIdsActual.Removed) > 0 {
-			t.Errorf("Expected removed was not actual, expected '', got %d", removedIdsActual.Removed[0])		
+			t.Errorf("Expected removed was not actual, expected '', got %d", removedIdsActual.Removed[0])
 			return
 		}
 	}
-	
+
 	clAfterServe := cls.GetStoredContact()
 	clBeforeServe.ContactList = []uint64{}
 
@@ -178,10 +178,10 @@ func TestContactListAddMultipleIds(t *testing.T) {
 	slices.Sort(addedIdsActual.Added)
 
 	if !slices.Equal(addedIdsActual.Added, addedIdsExpected.Added) {
-		t.Errorf("Expected added was not actual, expected %s, got %s", utils.IdSliceToString(addedIdsExpected.Added), utils.IdSliceToString(addedIdsActual.Added))		
+		t.Errorf("Expected added was not actual, expected %s, got %s", utils.IdSliceToString(addedIdsExpected.Added), utils.IdSliceToString(addedIdsActual.Added))
 		return
 	}
-	
+
 	clAfterServe := cls.GetStoredContact()
 	clBeforeServe.ContactList = []uint64{1, 2}
 

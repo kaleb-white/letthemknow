@@ -12,13 +12,13 @@ import (
 var middlewareTestMux http.ServeMux = *http.NewServeMux()
 
 var doesNothingHandler http.Handler = http.HandlerFunc(
-	func(w http.ResponseWriter, r *http.Request){},
+	func(w http.ResponseWriter, r *http.Request) {},
 )
 
 func TestHasSlugsGoldenPath(t *testing.T) {
 	called := false
 	recordsCallHandler := http.HandlerFunc(
-		func(w http.ResponseWriter, r *http.Request){
+		func(w http.ResponseWriter, r *http.Request) {
 			called = true
 		},
 	)
@@ -28,7 +28,7 @@ func TestHasSlugsGoldenPath(t *testing.T) {
 	path := "/TestHasSlugsGoldenPath/1"
 	r := utils.GenerateRequest(t, "GET", path, nil)
 	rr := httptest.NewRecorder()
-	
+
 	middlewareTestMux.Handle("/TestHasSlugsGoldenPath/{id}", h)
 
 	middlewareTestMux.ServeHTTP(rr, r)
@@ -40,7 +40,7 @@ func TestHasSlugsGoldenPath(t *testing.T) {
 
 func TestHasSlugsNaN(t *testing.T) {
 	h := middleware.HasSlugs(doesNothingHandler, []string{"id"})
-	
+
 	path := "/TestHasSlugsNaN/abc"
 	r := utils.GenerateRequest(t, "GET", path, nil)
 	rr := httptest.NewRecorder()
@@ -57,7 +57,7 @@ func TestHasSlugsNaN(t *testing.T) {
 
 func TestHasSlugsSlugMissing(t *testing.T) {
 	h := middleware.HasSlugs(doesNothingHandler, []string{"id"})
-	
+
 	path := "/TestHasSlugsSlugMissing/1"
 	r := utils.GenerateRequest(t, "GET", path, nil)
 	rr := httptest.NewRecorder()

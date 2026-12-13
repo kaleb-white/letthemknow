@@ -1,8 +1,8 @@
 package handlers
 
 import (
-	"net/http"
 	"fmt"
+	"net/http"
 )
 
 func HelloWorld(w http.ResponseWriter, r *http.Request) {

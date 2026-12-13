@@ -10,14 +10,14 @@ import (
 
 func TestContactList(t *testing.T) {
 	contactList := models.ContactList{
-		Id: 1,	
-		Name: "MyList",
-		Description: "123",
-		ContactList: []uint64{1, 2, 3},
-		CreatedAtDateTime: time.Now(),
-		CreatedBy: "test",
+		Id:                    1,
+		Name:                  "MyList",
+		Description:           "123",
+		ContactList:           []uint64{1, 2, 3},
+		CreatedAtDateTime:     time.Now(),
+		CreatedBy:             "test",
 		LastUpdatedAtDateTime: time.Now(),
-		LastUpdatedBy: "test2",
+		LastUpdatedBy:         "test2",
 	}
 
 	t.Run("TestValidateContactListValidSchema", func(t *testing.T) {

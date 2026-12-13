@@ -17,19 +17,24 @@ const SQLITE_CONTACT_DETAIL_STORE = "contact_detail_STORE"
 var CONTACT_DETAIL_PREPARED_SQL = map[string]PreparedSql{
 	"Read": {
 		OperationName: "contact_details_read",
-		RawSql: CONTACT_DETAIL_READ,
+		RawSql:        CONTACT_DETAIL_READ,
 	},
 	"Delete": {
 		OperationName: "contact_details_delete",
-		RawSql: CONTACT_DETAIL_DELETE,
+		RawSql:        CONTACT_DETAIL_DELETE,
 	},
 }
 
-type ContactDetailStore struct {}
+type ContactDetailStore struct{
+}
 
 func (_ ContactDetailStore) Init(ctx context.Context) error {
-	contactStore := ContactStore{}
-	return contactStore.Init(ctx)
+	c := &ContactStore{}
+	return c.Init(ctx)
+}
+
+func (_ ContactDetailStore) Ready() bool {
+	return contactStoreReady
 }
 
 func (_ ContactDetailStore) Read(ctx context.Context, Id uint64) (models.ContactDetail, utils.StoreError) {
@@ -52,8 +57,8 @@ func (_ ContactDetailStore) Read(ctx context.Context, Id uint64) (models.Contact
 		return c, utils.NewStoreError(e, http.StatusInternalServerError)
 	}
 
-	// Query 
-	var LastUpdatedAtDateTime []byte 
+	// Query
+	var LastUpdatedAtDateTime []byte
 	err = stmt.QueryRowContext(ctx, Id).Scan(&c.Id, &c.Phone, &c.FirstName, &c.LastName, &LastUpdatedAtDateTime, &c.LastUpdatedBy, &c.Org)
 
 	if err == sql.ErrNoRows {
@@ -63,7 +68,7 @@ func (_ ContactDetailStore) Read(ctx context.Context, Id uint64) (models.Contact
 	} else if err != nil {
 		e := fmt.Sprintf("Failed to execute stmt to read contact details for id %d: %s", Id, err.Error())
 		log.Log(SQLITE_CONTACT_DETAIL_STORE, e, log.ERROR)
-		return c, utils.NewStoreError(e, http.StatusInternalServerError) 
+		return c, utils.NewStoreError(e, http.StatusInternalServerError)
 	}
 
 	// Map
@@ -93,8 +98,8 @@ func (_ ContactDetailStore) Delete(ctx context.Context, Id uint64) (uint64, util
 		return 0, utils.NewStoreError(e, http.StatusInternalServerError)
 	}
 
-	// Query 
-	var reportedId uint64 
+	// Query
+	var reportedId uint64
 	err = stmt.QueryRowContext(ctx, &Id).Scan(&reportedId)
 	if err == sql.ErrNoRows {
 		e := fmt.Sprintf("%d not found", Id)
@@ -113,15 +118,14 @@ func (_ ContactDetailStore) Delete(ctx context.Context, Id uint64) (uint64, util
 	return Id, nil
 }
 
-func (_ ContactDetailStore) ReadTimeout(getenv func (string) string) time.Duration{
+func (_ ContactDetailStore) ReadTimeout(getenv func(string) string) time.Duration {
 	return utils.ConfiguredDuration("SQLITE_READ_TIMEOUT", getenv)
 }
 
-func (_ ContactDetailStore) WriteTimeout(getenv func (string) string) time.Duration{
+func (_ ContactDetailStore) WriteTimeout(getenv func(string) string) time.Duration {
 	return utils.ConfiguredDuration("SQLITE_WRITE_TIMEOUT", getenv)
 }
 
-func (_ ContactDetailStore) DeleteTimeout(getenv func (string) string) time.Duration{
+func (_ ContactDetailStore) DeleteTimeout(getenv func(string) string) time.Duration {
 	return utils.ConfiguredDuration("SQLITE_DELETE_TIMEOUT", getenv)
 }
-

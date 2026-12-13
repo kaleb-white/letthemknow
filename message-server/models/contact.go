@@ -2,26 +2,26 @@ package models
 
 import (
 	"context"
-	"time"
 	"errors"
+	"time"
 
 	"github.com/kaleb-white/letthemknow/message-server/utils"
 )
 
 type Contact struct {
-	Id uint64
-	Phone uint64
-	Phone2 uint64
-	Phone3 uint64
-	FirstName string
-	LastName string
-	FullName string
-	ListMembership []uint64
-	CreatedAtDateTime time.Time
-	CreatedBy string
+	Id                    uint64
+	Phone                 uint64
+	Phone2                uint64
+	Phone3                uint64
+	FirstName             string
+	LastName              string
+	FullName              string
+	ListMembership        []uint64
+	CreatedAtDateTime     time.Time
+	CreatedBy             string
 	LastUpdatedAtDateTime time.Time
-	LastUpdatedBy string
-	Org string	
+	LastUpdatedBy         string
+	Org                   string
 }
 
 type ContactStore interface {
@@ -29,9 +29,9 @@ type ContactStore interface {
 	Read(context.Context, uint64) (Contact, utils.StoreError)
 	Write(context.Context, *Contact) (uint64, utils.StoreError)
 	Delete(context.Context, uint64) (uint64, utils.StoreError)
-	ReadTimeout(func (string) string) time.Duration
-	WriteTimeout(func (string) string) time.Duration
-	DeleteTimeout(func (string) string) time.Duration
+	ReadTimeout(func(string) string) time.Duration
+	WriteTimeout(func(string) string) time.Duration
+	DeleteTimeout(func(string) string) time.Duration
 }
 
 func (c *Contact) SetId(Id uint64) {
@@ -112,4 +112,3 @@ func (c *Contact) Equals(c2 *Contact) ([]error, bool) {
 	}
 	return errs, !wasError
 }
-

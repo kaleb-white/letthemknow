@@ -12,12 +12,12 @@ import (
 )
 
 func GenericReadHandler[
-	N any, 
+	N any,
 	S models.ReadEnabledStore[N],
 ](
-	store S, 
-	getenv func(string) string, 
-	logSource string, 
+	store S,
+	getenv func(string) string,
+	logSource string,
 	typeName string,
 ) http.Handler {
 	return http.HandlerFunc(
@@ -27,7 +27,7 @@ func GenericReadHandler[
 
 			// Perform request to store
 			obj, err := ReadFromStoreWithContext(id, store, getenv)
-			
+
 			// Parse result
 			if err != nil {
 				e := fmt.Sprintf("Failure while reading %s: %s", typeName, err.Error())
@@ -49,12 +49,12 @@ func GenericReadHandler[
 }
 
 func GenericDeleteHandler[
-	N any, 
+	N any,
 	S models.DeleteEnabledStore[N],
 ](
-	store S, 
-	getenv func(string) string, 
-	logSource string, 
+	store S,
+	getenv func(string) string,
+	logSource string,
 	typeName string,
 ) http.Handler {
 	return http.HandlerFunc(
@@ -135,7 +135,7 @@ func GenericWriteHandler[
 
 			resp := models.IdResponse{
 				Id: Id,
-			}		
+			}
 			encodeErr := utils.Encode(w, r, http.StatusOK, resp)
 			if encodeErr != nil {
 				e := "Failed to encode return object"
@@ -167,7 +167,7 @@ func GenericWriteByIdHandler[
 			// Check existence
 			_, err := ReadFromStoreWithContext(id, store, getenv)
 			if err != nil {
-				utils.EncodeHttpError(err.Error(), err.Status(), w, r)		
+				utils.EncodeHttpError(err.Error(), err.Status(), w, r)
 				return
 			}
 

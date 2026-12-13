@@ -11,7 +11,7 @@ func PrettyPrintErrors(errs []error) string {
 	numErrors := len(errs)
 
 	switch numErrors {
-	case 0: 
+	case 0:
 		return "No errors"
 	case 1:
 		return errs[0].Error()
@@ -19,7 +19,7 @@ func PrettyPrintErrors(errs []error) string {
 
 	var res strings.Builder
 	res.WriteString("Errors:\n")
-	 
+
 	for idx, err := range errs {
 		if err == nil {
 			continue
@@ -28,10 +28,10 @@ func PrettyPrintErrors(errs []error) string {
 		res.WriteString("\t- ")
 		res.WriteString(err.Error())
 
-		if idx >= numErrors - 1 {
+		if idx >= numErrors-1 {
 			break
 		}
-	  res.WriteString("\n")
+		res.WriteString("\n")
 	}
 
 	return res.String()
@@ -40,5 +40,3 @@ func PrettyPrintErrors(errs []error) string {
 func DebugLogUnexpectedValue(source string, expected string, actual string) {
 	log.Log(source, fmt.Sprintf("Got: %s, Expected: %s", actual, expected), log.DEBUG)
 }
-
-

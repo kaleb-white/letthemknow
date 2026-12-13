@@ -12,7 +12,7 @@ var hasMultiErrorCopy = regexp.MustCompile(`Errors:`)
 
 func TestPrettyPrintErrorsOneError(t *testing.T) {
 	var oneErr []error = make([]error, 0, 1)
-	oneErr = append(oneErr, errors.New("Test"))	
+	oneErr = append(oneErr, errors.New("Test"))
 
 	errs := utils.PrettyPrintErrors(oneErr)
 	if errs == "" {
@@ -24,7 +24,7 @@ func TestPrettyPrintErrorsOneError(t *testing.T) {
 
 func TestPrettyPrintErrorsMultiError(t *testing.T) {
 	var multiErr []error = make([]error, 1)
-	multiErr = append(multiErr, errors.New("Test"), errors.New("Test2"))	
+	multiErr = append(multiErr, errors.New("Test"), errors.New("Test2"))
 
 	errs := utils.PrettyPrintErrors(multiErr)
 	if errs == "" {
@@ -33,5 +33,3 @@ func TestPrettyPrintErrorsMultiError(t *testing.T) {
 		t.Errorf("Pretty print errors did not return multi error copy when called with multi error")
 	}
 }
-
-

@@ -1,4 +1,4 @@
-package models
+package interfaces
 
 type Identifiable interface {
 	SetId(uint64)

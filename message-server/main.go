@@ -9,32 +9,65 @@ import (
 	"os"
 	"os/signal"
 
+	"github.com/kaleb-white/letthemknow/message-server/gateways/oauth2/keycloak"
 	"github.com/kaleb-white/letthemknow/message-server/log"
-	"github.com/kaleb-white/letthemknow/message-server/models"
-	"github.com/kaleb-white/letthemknow/message-server/sqlite"
+	"github.com/kaleb-white/letthemknow/message-server/services/oauth2/oauth2"
+	"github.com/kaleb-white/letthemknow/message-server/stores/memory"
+	"github.com/kaleb-white/letthemknow/message-server/stores/sqlite"
 )
 
 const SOURCE = "main"
 
 // Centralized dependency injection and initialization
-func initialize(ctx context.Context) (*models.Config, error) {
-	c := models.Config{}
-	
-	contactStore := sqlite.ContactStore{}
-	log.Log(SOURCE, "Initializing contact store...", log.DEBUG)
-	err := contactStore.Init(ctx)
+func initialize(ctx context.Context) (*Config, error) {
+	c := Config{}
+
+	/* ---- Auth ---- */
+	oidcSessionStore := memory.OIDCSessionCache{}
+	log.Log(SOURCE, "Initializing oidc session store...", log.INFO)
+	err := oidcSessionStore.Init(ctx, os.Getenv)
 	if err != nil {
-		return &c, err
+		return nil, err
+	}
+	c.OIDCSessionStore = &oidcSessionStore
+	log.Log(SOURCE, "Oidc session store initialized.", log.INFO)
+
+	oauth2Gateway := keycloak.KeycloakGateway{}
+	log.Log(SOURCE, "Initializing oauth2 gateway...", log.INFO)
+	err = oauth2Gateway.Init(ctx, c.OIDCSessionStore, os.Getenv)
+	if err != nil {
+		return nil, err
+	}
+	c.Oauth2Gateway = &oauth2Gateway
+	log.Log(SOURCE, "Oauth2 gateway initialized.", log.INFO)
+	
+	oauth2Service := oauth2.Oauth2Service{}
+	log.Log(SOURCE, "Initializing oauth2 service...", log.INFO)
+	err = oauth2Service.Init(ctx, c.OIDCSessionStore, c.Oauth2Gateway, os.Getenv)
+	if err != nil {
+		return nil, err
+	}
+	c.Oauth2Service = &oauth2Service
+	log.Log(SOURCE, "Oauth2 service initialized.", log.INFO)
+
+	/* ---- Contacts ---- */
+	contactStore := sqlite.ContactStore{}
+	log.Log(SOURCE, "Initializing contact store...", log.INFO)
+	err = contactStore.Init(ctx)
+	if err != nil {
+		return nil, err
 	}
 	c.ContactStore = contactStore
+	log.Log(SOURCE, "Contact store initialized.", log.INFO)
 
 	contactListStore := sqlite.ContactListStore{}
-	log.Log(SOURCE, "Initializing contact list store...", log.DEBUG)
+	log.Log(SOURCE, "Initializing contact list store...", log.INFO)
 	err = contactListStore.Init(ctx)
 	if err != nil {
-		return &c, err
+		return nil, err
 	}
 	c.ContactListStore = contactListStore
+	log.Log(SOURCE, "Contact list store initialized.", log.INFO)
 
 	contactDetailStore := sqlite.ContactDetailStore{}
 	c.ContactDetailStore = contactDetailStore
@@ -43,19 +76,19 @@ func initialize(ctx context.Context) (*models.Config, error) {
 }
 
 func NewServer(
-    config *models.Config,
+	config *Config,
 ) *http.ServeMux {
 	mux := http.NewServeMux()
 	AddRoutes(
-			mux,
-			config,
+		mux,
+		config,
 	)
 	return mux
 }
 
 func run(
-	ctx context.Context,  
-	stdout, stderr io.Writer, 
+	ctx context.Context,
+	stdout, stderr io.Writer,
 	args []string,
 	getenv func(string) string,
 ) error {
@@ -78,8 +111,8 @@ func run(
 	if err != nil {
 		return err
 	}
-	
-	// Build server	
+
+	// Build server
 	log.Log(SOURCE, "Creating server...", log.INFO)
 	s = NewServer(c)
 
@@ -92,7 +125,7 @@ func run(
 	if port == "" {
 		return errors.New("Could not start server, env missing API_PORT")
 	}
-	uri := fmt.Sprintf("%s:%s", host, port)	
+	uri := fmt.Sprintf("%s:%s", host, port)
 
 	// Run server
 	go func() {
@@ -105,7 +138,6 @@ func run(
 	<-ctx.Done()
 	return err
 }
-
 
 func main() {
 	ctx := context.Background()

@@ -11,11 +11,11 @@ import (
 
 func TestCheckFieldEqualityNoErrors(t *testing.T) {
 	c1 := models.Contact{
-		Id: 123,
+		Id:    123,
 		Phone: 456,
 	}
 	c2 := models.Contact{
-		Id: 123,
+		Id:    123,
 		Phone: 456,
 	}
 
@@ -31,13 +31,13 @@ func TestCheckFieldEqualityNoErrors(t *testing.T) {
 func TestCheckFieldEqualityNoErrorsWithTimeField(t *testing.T) {
 	now := time.Now()
 	c1 := models.Contact{
-		Id: 789,
-		Phone: 101112,
+		Id:                    789,
+		Phone:                 101112,
 		LastUpdatedAtDateTime: now,
 	}
 	c2 := models.Contact{
-		Id: 789,
-		Phone: 101112,
+		Id:                    789,
+		Phone:                 101112,
 		LastUpdatedAtDateTime: now,
 	}
 
@@ -54,13 +54,13 @@ func TestCheckFieldEqualityNoErrorsWithTimeField(t *testing.T) {
 func TestCheckFieldEqualityTimeWrong(t *testing.T) {
 	now := time.Now()
 	c1 := models.Contact{
-		Id: 789,
-		Phone: 101112,
+		Id:                    789,
+		Phone:                 101112,
 		LastUpdatedAtDateTime: now,
 	}
 	c2 := models.Contact{
-		Id: 789,
-		Phone: 101112,
+		Id:                    789,
+		Phone:                 101112,
 		LastUpdatedAtDateTime: time.Date(2025, time.January, 0, 0, 0, 0, 0, time.UTC),
 	}
 
@@ -116,11 +116,11 @@ func TestCheckFieldEqualitySliceFail(t *testing.T) {
 
 func TestCheckFieldEqualityDifferentStructs(t *testing.T) {
 	c1 := models.Contact{
-		Id: 123,
+		Id:    123,
 		Phone: 123,
 	}
 	c2 := models.ContactDetail{
-		Id: 123,
+		Id:    123,
 		Phone: 123,
 	}
 
@@ -140,11 +140,11 @@ func TestCheckFieldEqualityShouldPanicNonexistent(t *testing.T) {
 		}
 	}()
 	c1 := models.Contact{
-		Id: 123,
+		Id:    123,
 		Phone: 123,
 	}
 	c2 := models.Contact{
-		Id: 123,
+		Id:    123,
 		Phone: 123,
 	}
 
@@ -155,7 +155,7 @@ func TestCheckFieldEqualityShouldPanicNonexistent(t *testing.T) {
 
 func TestValidateRequestNoErrors(t *testing.T) {
 	c := models.Contact{
-		Id: 123,
+		Id:    123,
 		Phone: 123,
 	}
 
@@ -168,12 +168,12 @@ func TestValidateRequestNoErrors(t *testing.T) {
 	if len(errs) > 0 {
 		t.Errorf("Should've gotten 0 errors, received more than 0")
 		fmt.Println(utils.PrettyPrintErrors(errs))
-	}	
+	}
 }
 
 func TestValidateRequestSomeErrors(t *testing.T) {
 	c := models.Contact{
-		Id: 123,
+		Id:    123,
 		Phone: 123,
 	}
 
@@ -186,12 +186,12 @@ func TestValidateRequestSomeErrors(t *testing.T) {
 	if len(errs) != 1 {
 		t.Errorf("Should've gotten 1 error, received %d.", len(errs))
 		fmt.Println(utils.PrettyPrintErrors(errs))
-	}	
+	}
 }
 
 func TestValidateRequestBannedFieldAdded(t *testing.T) {
 	c := models.Contact{
-		Id: 123,
+		Id:    123,
 		Phone: 123,
 	}
 
@@ -204,6 +204,5 @@ func TestValidateRequestBannedFieldAdded(t *testing.T) {
 	if len(errs) != 1 {
 		t.Errorf("Should've gotten 1 error, received %d.", len(errs))
 		fmt.Println(utils.PrettyPrintErrors(errs))
-	}	
+	}
 }
-

@@ -15,9 +15,9 @@ const SOURCE string = "db"
 
 var dataSourceName string = os.Getenv("DATA_SOURCE_NAME")
 var (
-	db *sql.DB
+	db   *sql.DB
 	once sync.Once
-	err error
+	err  error
 )
 
 func OpenDB() {
@@ -48,7 +48,7 @@ func GetConnection() (*sql.DB, error) {
 		log.Log(SOURCE, fmt.Sprintf("Error while opening db: %s", err.Error()), log.ERROR)
 		return nil, err
 	}
-	
+
 	return db, err
 }
 

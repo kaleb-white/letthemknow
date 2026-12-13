@@ -21,28 +21,28 @@ func HandleReadContactList(contactListStore models.ContactListStore, getenv func
 
 func HandleWriteContactList(contactListStore models.ContactListStore, getenv func(string) string) http.Handler {
 	return GenericWriteHandler(
-		contactListStore, 
-		getenv, 
-		SOURCE_CONTACT_LIST_HANDLER, 
-		"ContactList", 
+		contactListStore,
+		getenv,
+		SOURCE_CONTACT_LIST_HANDLER,
+		"ContactList",
 		func(c *models.ContactList, r *http.Request) {
 			c.CreatedBy = utils.GetAttribution(r.Context())
-			c.CreatedAtDateTime = time.Now()			
+			c.CreatedAtDateTime = time.Now()
 			c.LastUpdatedBy = utils.GetAttribution(r.Context())
 			c.LastUpdatedAtDateTime = time.Now()
-	})
+		})
 }
 
 func HandleWriteContactListById(contactListStore models.ContactListStore, getenv func(string) string) http.Handler {
 	return GenericWriteByIdHandler(
-		contactListStore, 
-		getenv, 
-		SOURCE_CONTACT_LIST_HANDLER, 
-		"ContactList", 
+		contactListStore,
+		getenv,
+		SOURCE_CONTACT_LIST_HANDLER,
+		"ContactList",
 		func(c *models.ContactList, r *http.Request) {
 			c.LastUpdatedBy = utils.GetAttribution(r.Context())
 			c.LastUpdatedAtDateTime = time.Now()
-	})
+		})
 }
 
 func HandleDeleteContactList(contactListStore models.ContactListStore, getenv func(string) string) http.Handler {
@@ -50,8 +50,8 @@ func HandleDeleteContactList(contactListStore models.ContactListStore, getenv fu
 }
 
 func HandleAddContactsToContactList(
-	contactListStore models.ContactListStore, 
-	contactStore models.ContactStore, 
+	contactListStore models.ContactListStore,
+	contactStore models.ContactStore,
 	getenv func(string) string,
 ) http.Handler {
 	return http.HandlerFunc(
@@ -70,7 +70,7 @@ func HandleAddContactsToContactList(
 				return
 			}
 
-			idList, err := utils.Decode[models.AddContactsToListRequest](r)	
+			idList, err := utils.Decode[models.AddContactsToListRequest](r)
 
 			if err != nil {
 				e := fmt.Sprintf("Failure while decoding contacts to add them to list: %s", err.Error())
@@ -82,11 +82,11 @@ func HandleAddContactsToContactList(
 			// Validate list has ids
 			if len(idList.Ids) == 0 {
 				e := "List must contain more than one id"
-				log.Log(SOURCE_CONTACT_LIST_HANDLER, utils.AttributeLog(e, r), log.INFO)	
+				log.Log(SOURCE_CONTACT_LIST_HANDLER, utils.AttributeLog(e, r), log.INFO)
 				utils.EncodeHttpError(e, http.StatusBadRequest, w, r)
 				return
 			}
-			
+
 			// Ensure each contact exists and isn't present already
 			readErrs := []error{}
 			newIds := []uint64{}
@@ -95,16 +95,16 @@ func HandleAddContactsToContactList(
 				if slices.Contains(contactList.ContactList, id) {
 					continue
 				}
-				
+
 				// Async check existence
 				wg.Go(func() {
-					c, err := ReadFromStoreWithContext(id, contactStore, getenv)	
+					c, err := ReadFromStoreWithContext(id, contactStore, getenv)
 					if err != nil {
 						readErrs = append(readErrs, err)
 					} else {
 						newIds = append(newIds, c.Id)
 					}
-				},)
+				})
 			}
 
 			// Wait for reads to finish
@@ -127,10 +127,10 @@ func HandleAddContactsToContactList(
 				utils.EncodeHttpError(e, storeErr.Status(), w, r)
 				return
 			}
-			
+
 			resp := models.AddedIdsResponse{
 				Added: newIds,
-			}		
+			}
 			encodeErr := utils.Encode(w, r, http.StatusOK, resp)
 			if encodeErr != nil {
 				e := "Failed to encode return object"
@@ -144,7 +144,7 @@ func HandleAddContactsToContactList(
 }
 
 func HandleRemoveContactsFromContactList(
-	contactListStore models.ContactListStore, 
+	contactListStore models.ContactListStore,
 	getenv func(string) string,
 ) http.Handler {
 	return http.HandlerFunc(
@@ -163,7 +163,7 @@ func HandleRemoveContactsFromContactList(
 				return
 			}
 
-			idList, err := utils.Decode[models.RemoveContactsFromListRequest](r)	
+			idList, err := utils.Decode[models.RemoveContactsFromListRequest](r)
 
 			if err != nil {
 				e := fmt.Sprintf("Failure while decoding contacts to remove them from list: %s", err.Error())
@@ -175,16 +175,16 @@ func HandleRemoveContactsFromContactList(
 			// Validate list has ids
 			if len(idList.Ids) == 0 {
 				e := "List must contain more than one id"
-				log.Log(SOURCE_CONTACT_LIST_HANDLER, utils.AttributeLog(e, r), log.INFO)	
+				log.Log(SOURCE_CONTACT_LIST_HANDLER, utils.AttributeLog(e, r), log.INFO)
 				utils.EncodeHttpError(e, http.StatusBadRequest, w, r)
 				return
 			}
-			
+
 			// Remove from contact list
 			removed := []uint64{}
 			contactList.ContactList = slices.DeleteFunc(
 				contactList.ContactList,
-				func(id uint64) bool { 
+				func(id uint64) bool {
 					if slices.Contains(idList.Ids, id) {
 						removed = append(removed, id)
 						return true
@@ -201,7 +201,7 @@ func HandleRemoveContactsFromContactList(
 				utils.EncodeHttpError(e, storeErr.Status(), w, r)
 				return
 			}
-			
+
 			resp := models.RemovedIdsResponse{
 				Removed: removed,
 			}

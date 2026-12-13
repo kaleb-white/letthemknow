@@ -1,4 +1,4 @@
-package models
+package interfaces
 
 type IdentifiableValidatable[M any] interface {
 	*M

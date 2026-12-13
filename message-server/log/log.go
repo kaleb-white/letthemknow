@@ -1,13 +1,13 @@
 package log
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strings"
 	"time"
 )
-
 
 type LogLevel int
 
@@ -50,7 +50,6 @@ func determineLogLevel(logLevel []LogLevel) LogLevel {
 	return logLevel[0]
 }
 
-
 var stdOut io.Writer = os.Stdout
 var stdErr io.Writer = os.Stdin
 
@@ -71,7 +70,7 @@ func logLevelShouldLog(logLevel LogLevel) bool {
 	if configuredLogLevelString != "" {
 		configuredLogLevel = nameLogLevel[configuredLogLevelString]
 	}
-	
+
 	return logLevel >= configuredLogLevel
 }
 
@@ -91,7 +90,7 @@ func Log(source string, msg string, logLevel ...LogLevel) {
 	if !logLevelShouldLog(ll) {
 		return
 	}
-	
+
 	var builtMsg strings.Builder
 
 	// Write datetime
@@ -111,4 +110,9 @@ func Log(source string, msg string, logLevel ...LogLevel) {
 	} else {
 		fmt.Fprint(stdOut, builtMsg.String())
 	}
+}
+
+func LogAndError(source string, msg string) error {
+	Log(source, msg, DEBUG)
+	return errors.New(msg)
 }
