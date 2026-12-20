@@ -52,13 +52,13 @@ type JWKS struct {
 }
 
 type AuthResult struct {
-	OK          bool
-	Expired	bool
-	RedirectUrl *url.URL
-	Error       error
-	Status      int
-	Claims 			*Claims
-	JWT         *Token
+	OK          	 	bool
+	Expired				 	bool
+	RedirectUrl 		*url.URL
+	Error       		error
+	Status      		int
+	Claims 					*Claims
+	JWT         		*Token
 }
 
 type TokenExchangeResult struct {

@@ -1,17 +1,16 @@
 package keycloak_test
 
 import (
-	"bytes"
 	"context"
 	"os"
 	"regexp"
-	"runtime/pprof"
 	"strings"
 	"testing"
 
 	"github.com/kaleb-white/letthemknow/message-server/gateways/oauth2/keycloak"
 	"github.com/kaleb-white/letthemknow/message-server/mocks"
 	"github.com/kaleb-white/letthemknow/message-server/stores/memory"
+	oauthhttp "github.com/kaleb-white/letthemknow/message-server/utils/oauth_http"
 )
 
 var normalGetenv func(string) string = mocks.OauthEnvBuilder(map[string]string{}, []string{})
@@ -60,6 +59,38 @@ func TestInitFailsBadResponseType(t *testing.T) {
 	if err == nil {
 		t.Errorf("Expected init to error on bad KEYCLOAK_RESPONSE_TYPE, got: nil")
 		return
+	}
+}
+
+func TestInitRewritesWellknown(t *testing.T) {
+	getenv := mocks.OauthEnvBuilder(map[string]string{}, []string{})
+
+	store := memory.OIDCSessionCache{}
+	store.Init(context.Background(), getenv)
+
+	k := keycloak.KeycloakGateway{}
+	err := k.Init(context.Background(), &store, getenv)
+	if err != nil {
+		t.Errorf("Init failed during rewrite test, err %s", err.Error())
+		return
+	}
+
+	wk := k.GetWellKnown()
+
+	if strings.Contains(wk.TokenEndpoint, getenv("KEYCLOAK_PROXY_URL")) {
+		t.Errorf("Well known token endpoint had proxy url, should've have direct url")
+	}
+
+	if !strings.Contains(wk.JwksEndpoint, getenv("KEYCLOAK_DIRECT_URL")) {
+		t.Errorf("JWKS endpoint didn't have proxy url")
+	}
+
+	if strings.Contains(wk.AuthorizationEndpoint, getenv("KEYCLOAK_DIRECT_URL")) {
+		t.Errorf("Auth endpoint had direct url, should've had proxy url") 
+	}
+
+	if !strings.Contains(wk.LogoutEndpoint, getenv("KEYCLOAK_PROXY_URL")) {
+		t.Errorf("Logout endpoint didn't have redirect url")
 	}
 }
 
@@ -131,10 +162,9 @@ func TestAuthRedirectUrlBuildDoesntFail(t *testing.T) {
 		return
 	}
 
-	pieces := strings.Split(sessionId, ".")
-	last := pieces[len(pieces)-1]
-	if last != "abcd" {
-		t.Errorf("State encoded incorrectly into redirect url, got %s, expected abcd", last)
+	_, redirect := oauthhttp.DetachRedirectFromState(sessionId)
+	if redirect != "abcd" {
+		t.Errorf("State encoded incorrectly into redirect url, got %s, expected abcd", redirect)
 		return
 	}
 
@@ -145,7 +175,6 @@ func TestAuthRedirectUrlBuildDoesntFail(t *testing.T) {
 	}
 
 	nonce := url.Query().Get("nonce")
-	println(url.RawQuery)
 
 	if oidcSession.Nonce != nonce {
 		t.Errorf("Url nonce was not equal to stored session nonce, url nonce %s, session nonce %s", nonce, oidcSession.Nonce)
@@ -173,23 +202,17 @@ func TestExtractClaimsValidMap(t *testing.T) {
 }
 
 func TestGetJWKSGoldenPath(t *testing.T) {
-	jwks, err := initializedGateway.GetJWKS(context.Background())
+	jwks, err := initializedGateway.GetJWKS(context.Background(), false)
 	if err != nil {
 		t.Errorf("Failed to get JWKS, err %s", err.Error())
 	}
 
+	if jwks == nil {
+		t.Errorf("JWKS was nil")
+		return
+	}
+
 	if len(jwks.Keys) == 0 {
 		t.Errorf("jwks keys has no keys")
-	}
-
-	goRoutineStackTrace := bytes.NewBuffer([]byte{})
-
-	err = pprof.Lookup("goroutine").WriteTo(goRoutineStackTrace, 1)
-	if err != nil {
-		t.Errorf("Failed to read go stack traces, err %s", err.Error())
-	}
-
-	if !strings.Contains(goRoutineStackTrace.String(), "GetJWKS.func") {
-		t.Errorf("Did not find expected goroutine with stack trace include 'GetJWKS.func' in profiler")
 	}
 }

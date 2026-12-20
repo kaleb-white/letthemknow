@@ -11,10 +11,11 @@ import (
 	"net/url"
 	"reflect"
 	"slices"
-	"strconv"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/kaleb-white/letthemknow/message-server/constants"
 	"github.com/kaleb-white/letthemknow/message-server/interfaces"
 	"github.com/kaleb-white/letthemknow/message-server/log"
 	"github.com/kaleb-white/letthemknow/message-server/models"
@@ -24,23 +25,6 @@ import (
 )
 
 const SOURCE_KEYCLOAK_GATEWAY string = "keycloak"
-
-type WellKnown struct {
-	AuthorizationEndpoint string `json:"authorization_endpoint"`
-	TokenEndpoint         string `json:"token_endpoint"`
-	LogoutEndpoint        string `json:"end_session_endpoint"`
-	JwksEndpoint          string `json:"jwks_uri"`
-
-	AvailableGrantTypes     []string `json:"grant_types_supported"`
-	AvailableResponseTypes  []string `json:"response_types_supported"`
-	AvailableScopes         []string `json:"scopes_supported"`
-	AvailableChallengeTypes []string `json:"token_endpoint_auth_signing_alg_values_supported"`
-
-	AuthGrantType string
-	ResponseType  string
-	Scopes        string
-	ChallengeType string
-}
 
 type Ouath2Context struct {
 	wellKnown        WellKnown
@@ -88,15 +72,12 @@ func (k *KeycloakGateway) Init(ctx context.Context, sessionStore interfaces.KeyV
 
 	k.context.clientId = clientId
 
-	// Build base url
-	keycloakHost := getenv("KEYCLOAK_HOST")
-	keycloakPort := getenv("KEYCLOAK_PORT")
-	if keycloakHost == "" || keycloakPort == "" {
-		s := fmt.Sprintf("Failed to find KEYCLOAK_HOST or KEYCLOAK_PORT, host %s, port %s", keycloakHost, keycloakPort)
-		log.Log(SOURCE_KEYCLOAK_GATEWAY, s, log.DEBUG)
-		return errors.New(s)
+	// Get direct url from env 
+	baseUrl := getenv("KEYCLOAK_DIRECT_URL")
+	if baseUrl == "" {
+		s := "Failed to find KEYCLOAK_DIRECT_URL in env"
+		return log.LogAndError(SOURCE_KEYCLOAK_GATEWAY, s)
 	}
-	baseUrl := fmt.Sprintf("%s:%s", keycloakHost, keycloakPort)
 
 	// Build iss
 	realm := getenv("KC_REALM")
@@ -113,7 +94,7 @@ func (k *KeycloakGateway) Init(ctx context.Context, sessionStore interfaces.KeyV
 		s := fmt.Sprintf("Failed to parse keycloak endpoint url, error: %s", err.Error())
 		log.Log(SOURCE_KEYCLOAK_GATEWAY, s, log.DEBUG)
 		return errors.New(s)
-	}
+}
 
 	// Build request
 	request := http.Request{
@@ -133,11 +114,17 @@ func (k *KeycloakGateway) Init(ctx context.Context, sessionStore interfaces.KeyV
 	}
 
 	// Decode well known
-	wellKnown, err := requests.Decode[WellKnown](resp)
+	wellKnownRaw, err := requests.Decode[WellKnown](resp)
 	if err != nil {
 		s := fmt.Sprintf("Decoding well known response failed, error: %s", err.Error())
 		log.Log(SOURCE_KEYCLOAK_GATEWAY, s, log.DEBUG)
 		return errors.New(s)
+	}
+
+	// Rewrite well known: 
+	wellKnown, err := k.useProxyOrDirectUrls(&wellKnownRaw)
+	if err != nil {
+		return log.LogAndError(SOURCE_KEYCLOAK_GATEWAY, fmt.Sprintf("Rewriting well known failed, err %s", err.Error()))
 	}
 
 	// Check necessary configurations are set
@@ -150,19 +137,26 @@ func (k *KeycloakGateway) Init(ctx context.Context, sessionStore interfaces.KeyV
 	authGrantType := getenv("KEYCLOAK_AUTH_GRANT_TYPE")
 	keycloakResponseType := getenv("KEYCLOAK_RESPONSE_TYPE")
 	keycloakChallengeType := getenv("KEYCLOAK_CHALLENGE_TYPE")
-	tokenCallbackURL := getenv("KEYCLOAK_TOKEN_CALLBACK_URL")
-	logoutURL := getenv("KEYCLOAK_LOGOUT_URL")
-	if authGrantType == "" ||
+	if (
+		authGrantType == "" ||
 		keycloakResponseType == "" ||
-		keycloakChallengeType == "" ||
-		tokenCallbackURL == "" ||
-		logoutURL == "" {
-		s := fmt.Sprintf("Missing necessary configuration. KEYCLOAK_AUTH_GRANT_TYPE: %s, KEYCLOAK_RESPONSE_TYPE: %s, KEYCLOAK_CHALLENGE_TYPE: %s, KEYCLOAK_TOKEN_CALLBACK_URL: %s, KEYCLOAK_LOGOUT_URL: %s", authGrantType, keycloakResponseType, keycloakChallengeType, tokenCallbackURL, logoutURL)
+		keycloakChallengeType == "") {
+		s := fmt.Sprintf("Missing necessary configuration. KEYCLOAK_AUTH_GRANT_TYPE: %s, KEYCLOAK_RESPONSE_TYPE: %s, KEYCLOAK_CHALLENGE_TYPE: %s", authGrantType, keycloakResponseType, keycloakChallengeType)
 		log.Log(SOURCE_KEYCLOAK_GATEWAY, s, log.DEBUG)
 		return errors.New(s)
 	}
 
 	// Don't need to check token callback and logout, attach them now
+	tokenCallbackURL, err := k.rewriteForAPIRedirect(constants.ROUTE_OAUTH_CALLBACK_RAW)
+	if err != nil {
+		return log.LogAndError(SOURCE_KEYCLOAK_GATEWAY, fmt.Sprintf("Failed to rewrite callback url, err %s", err.Error()))
+	}
+
+	logoutURL, err := k.rewriteForAPIRedirect(constants.ROUTE_OAUTH_LOGOUT_RAW)
+	if err != nil {
+		return log.LogAndError(SOURCE_KEYCLOAK_GATEWAY, fmt.Sprintf("Failed to rewrite logout url, err %s", err.Error()))
+	}
+
 	k.context.tokenCallbackURL = tokenCallbackURL
 	k.context.logoutURL = logoutURL
 
@@ -205,7 +199,17 @@ func (k *KeycloakGateway) Init(ctx context.Context, sessionStore interfaces.KeyV
 	wellKnown.ResponseType = keycloakResponseType
 	wellKnown.ChallengeType = keycloakChallengeType
 
-	k.context.wellKnown = wellKnown
+	// Log endpoints
+	log.Log(SOURCE_KEYCLOAK_GATEWAY, 
+		fmt.Sprintf(`
+Wellknown established: 
+- Auth endpoint: %s
+- JWKS endpoint: %s
+- Token endpoint: %s
+- Logout endpoint: %s
+	`, wellKnown.AuthorizationEndpoint, wellKnown.JwksEndpoint, wellKnown.TokenEndpoint, wellKnown.LogoutEndpoint), log.INFO)
+
+	k.context.wellKnown = *wellKnown
 
 	// Ensure building redirect URI doesn't fail, set ready to avoid returning not ready err
 	k.ready = true
@@ -222,6 +226,10 @@ func (k *KeycloakGateway) Init(ctx context.Context, sessionStore interfaces.KeyV
 	return nil
 }
 
+func (k *KeycloakGateway) GetWellKnown() *WellKnown {
+	return &k.context.wellKnown
+}
+
 
 func (k *KeycloakGateway) ErrNotReady() error {
 	if !k.Ready() {
@@ -234,11 +242,52 @@ func (k *KeycloakGateway) Ready() bool {
 	return k.ready && k.sessionStore.Ready()
 }
 
+var jwksLock sync.RWMutex
 var jwks *models.JWKS
 var jwksFetchErr error
 
-func (k *KeycloakGateway) GetJWKS(ctx context.Context) (*models.JWKS, error) {
-	if e := k.ErrNotReady(); k != nil {
+func setJwksFetchResult(newJwks *models.JWKS, newJwksFetchErr error) {
+	jwksLock.Lock()	
+	defer jwksLock.Unlock()
+	jwks = newJwks
+	jwksFetchErr = newJwksFetchErr
+}
+
+func (k *KeycloakGateway) jwksRequest(ctx context.Context) {
+	client := requests.DefaultClient(k.getenv)
+
+	// Build request
+	req, err := http.NewRequestWithContext(ctx, "GET", k.context.wellKnown.JwksEndpoint, nil)
+	if err != nil {
+		s := fmt.Sprintf("Building request for JWKS endpoint failed, error: %s", err.Error())
+		log.Log(SOURCE_KEYCLOAK_GATEWAY, s, log.DEBUG)
+		setJwksFetchResult(nil, errors.New(s))
+		return
+	}
+
+	// Make request
+	resp, err := requests.MakeRequestWithBackoffRetry(client, req, 1, 500, requests.Retry429)
+	if err != nil {
+		s := fmt.Sprintf("Fetching JWKS endpoint failed, error: %s", err.Error())
+		log.Log(SOURCE_KEYCLOAK_GATEWAY, s, log.DEBUG)
+		setJwksFetchResult(nil, errors.New(s))
+		return
+	}
+
+	// Decode
+	jwksNotPtr, err := requests.Decode[models.JWKS](resp)
+	if err != nil {
+		s := fmt.Sprintf("Decoding jwks response failed, error: %s", err.Error())
+		log.Log(SOURCE_KEYCLOAK_GATEWAY, s, log.DEBUG)
+		setJwksFetchResult(nil, errors.New(s))
+		return
+	}
+
+	setJwksFetchResult(&jwksNotPtr, nil)
+}
+
+func (k *KeycloakGateway) GetJWKS(ctx context.Context, forceRefresh bool) (*models.JWKS, error) {
+	if e := k.ErrNotReady(); e != nil {
 		return nil, e
 	}
 
@@ -246,72 +295,26 @@ func (k *KeycloakGateway) GetJWKS(ctx context.Context) (*models.JWKS, error) {
 	case <-ctx.Done():
 		err := ""
 		if ctx.Err() == nil {
-			err = "Failed to generate token"
+			err = "Failed to get JWKS"
 		} else if ctx.Err() == context.DeadlineExceeded {
-			err = "Refresh token fetch operation timed out"
+			err = "JWKS fetch operation timed out"
 		} else {
-			err = fmt.Sprintf("Refresh token fetch operation failed: %s", ctx.Err().Error())
+			err = fmt.Sprintf("JWKS fetch operation failed: %s", ctx.Err().Error())
 		}
 		log.Log(SOURCE_KEYCLOAK_GATEWAY, err, log.DEBUG)
 		return nil, errors.New(err)
 
 	default:
-		// Get for goroutine and initial get
-		jwksRequest := func() {
-			client := requests.DefaultClient(k.getenv)
-
-			// Build request
-			req, err := http.NewRequestWithContext(ctx, "GET", k.context.wellKnown.JwksEndpoint, nil)
-			if err != nil {
-				s := fmt.Sprintf("Building request for JWKS endpoint failed, error: %s", err.Error())
-				log.Log(SOURCE_KEYCLOAK_GATEWAY, s, log.DEBUG)
-				jwksFetchErr = errors.New(s)
-			}
-
-			// Make request
-			resp, err := requests.MakeRequestWithBackoffRetry(client, req, 1, 500, requests.Retry429)
-			if err != nil {
-				s := fmt.Sprintf("Fetching JWKS endpoint failed, error: %s", err.Error())
-				log.Log(SOURCE_KEYCLOAK_GATEWAY, s, log.DEBUG)
-				jwksFetchErr = errors.New(s)
-			}
-
-			// Decode
-			jwksNotPtr, err := requests.Decode[models.JWKS](resp)
-			if err != nil {
-				s := fmt.Sprintf("Decoding jwks response failed, error: %s", err.Error())
-				log.Log(SOURCE_KEYCLOAK_GATEWAY, s, log.DEBUG)
-				jwksFetchErr = errors.New(s)
-			}
-
-			jwksFetchErr = nil
-			jwks = &jwksNotPtr
+		jwksLock.RLock()
+		if jwks == nil || forceRefresh {
+			jwksLock.RUnlock()
+			k.jwksRequest(ctx)
 		}
 
-		if jwks == nil {
-			jwksRequest()
-		}
-
-		// Refresh every KEYCLOAK_JWKS_REFRESH_MS
-		go func() {
-			jwksRefreshMsStr := k.getenv("KEYCLOAK_JWKS_REFRESH_MS")
-			if jwksRefreshMsStr == "" {
-				// Default 10 mins
-				jwksRefreshMsStr = "600000"
-			}
-			jwksRefreshMs, err := strconv.Atoi(jwksRefreshMsStr)
-			if err != nil {
-				jwksFetchErr = err
-			}
-			for true {
-				time.Sleep(time.Duration(jwksRefreshMs) * time.Millisecond)
-				jwksRequest()
-			}
-		}()
-
+		jwksLock.RLock()
+		jwksLock.RUnlock()
 		return jwks, jwksFetchErr
 	}
-
 }
 
 const lettersNumbers = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
@@ -357,7 +360,7 @@ func generateChallenge(verifier []byte) string {
 	hash.Write(verifier)
 	h := hash.Sum(nil)
 
-	return base64.URLEncoding.EncodeToString(h)
+	return base64.RawURLEncoding.EncodeToString(h)
 }
 
 // Returns session (becomes state), nonce, challenge, err. Pass a state string to append it after a '.' to the sesionId. To be used for correct redirects?
@@ -437,29 +440,9 @@ func (k *KeycloakGateway) LogoutRedirectURL(token *models.Token) (*url.URL, erro
 	return redirectUrl, nil
 }
 
-type tokenRequestBody struct {
-	GrantType    string `json:"grant_type"`
-	ClientId     string `json:"client_id"`
-	ClientSecret string `json:"client_secret"`
-	RedirectURI  string `json:"redirect_uri"`
-	ISS          string `json:"iss"`
-	State        string `json:"state"`
-	Code         string `json:"code"`
-}
-
-func (k *KeycloakGateway) buildTokenRequest(ctx context.Context, getenv func(string) string, sessionId string) (*http.Request, error) {
-	// Create base request
-	url := k.context.wellKnown.TokenEndpoint
-	req, err := http.NewRequestWithContext(ctx, "POST", url, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	// Set headers
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
+func (k *KeycloakGateway) buildTokenRequest(ctx context.Context, getenv func(string) string, state string, code string) (*http.Request, error) {
 	// State check (should be checked in service too)
-	session, found, err := k.sessionStore.Get(ctx, sessionId)
+	session, found, err := k.sessionStore.Get(ctx, state)
 	if err != nil {
 		return nil, err
 	} else if !found {
@@ -467,27 +450,26 @@ func (k *KeycloakGateway) buildTokenRequest(ctx context.Context, getenv func(str
 	} else if session.Verifier == "" {
 		return nil, errors.New("Missing verifier for given challenge")
 	}
+	
+	data := url.Values{}
+	data.Set("grant_type", "authorization_code")
+	data.Set("client_id", k.context.clientId)
+	data.Set("client_secret", getenv("KC_CLIENT_POOL_SECRET"))
+	data.Set("redirect_uri", k.context.tokenCallbackURL)
+	data.Set("iss", k.context.iss)
+	data.Set("state", state)
+	data.Set("code_verifier", session.Verifier)
+	data.Set("code", code)
 
-	// Build and encode body
-	body := tokenRequestBody{
-		ClientSecret: getenv("KC_CLIENT_POOL_SECRET"),
-		RedirectURI:  k.context.tokenCallbackURL,
-		ISS:          k.context.iss,
-		State:        sessionId,
-		Code:         session.Verifier,
-	}
-
-	err = requests.Encode(req, body)
+	// Create base request
+	url := k.context.wellKnown.TokenEndpoint
+	req, err := http.NewRequestWithContext(ctx, "POST", url, strings.NewReader(data.Encode()))
 	if err != nil {
 		return nil, err
 	}
 
-	// Parse as form
-	err = req.ParseForm()
-	if err != nil {
-		return nil, err
-	}
-
+	// Set headers
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	return req, nil
 }
 
@@ -512,7 +494,7 @@ func (k *KeycloakGateway) CodeForToken(ctx context.Context, getenv func(string) 
 	default:
 		client := requests.DefaultClient(getenv)
 
-		request, err := k.buildTokenRequest(ctx, getenv, sessionId)
+		request, err := k.buildTokenRequest(ctx, getenv, sessionId, authCode)
 
 		if err != nil {
 			s := fmt.Sprintf("Failed to build token request: %s", err.Error())

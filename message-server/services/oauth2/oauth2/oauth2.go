@@ -19,13 +19,14 @@ import (
 	"github.com/kaleb-white/letthemknow/message-server/utils"
 )
 
-const SOURCE_OAUTH2_SERVICE string = "source_oauth2_service"
+const SOURCE_OAUTH2_SERVICE string = "oauth2_service"
 
 var ACCEPTED_JWAS []string = []string{"RS256"}
 
 type config struct {
 	Issuer          string
 	AuthorizedParty string
+	IsDev 					bool
 }
 
 type Oauth2Service struct {
@@ -51,6 +52,11 @@ func (o *Oauth2Service) Init(ctx context.Context, sessionStore interfaces.KeyVal
 		Issuer:          issuer,
 		AuthorizedParty: authorizedParty,
 	}
+
+	if utils.IsDev(getenv) {
+		o.config.IsDev = true
+	}
+	
 
 	o.ready = true
 
@@ -141,6 +147,56 @@ func (o *Oauth2Service) GetClaimsFromGateway(accessToken string) (*models.Claims
 	return o.authServerGateway.ExtractClaims(claimMap)
 }
 
+func (o *Oauth2Service) FindMatchingJwk(ctx context.Context, header *jose) (*models.JWK, error) {
+	var jwk *models.JWK = nil
+	var jwks *models.JWKS = nil
+	findJwk := func() {
+		// Case 1: key id unspecified
+		if header.KeyID != "" {
+			for _, jwkCandidate := range jwks.Keys {
+				if jwkCandidate.Algorithm == header.Alg {
+					jwk = &jwkCandidate
+					break
+				}
+			}
+		} else {
+			// Case 2: key id specified
+			for _, jwkCandidate := range jwks.Keys {
+				if jwkCandidate.Algorithm == header.Alg && jwkCandidate.KeyID == header.KeyID {
+					jwk = &jwkCandidate
+				}
+			}
+		}
+	}
+
+	// Fetch without forcing refresh
+	jwks, err := o.authServerGateway.GetJWKS(ctx, false)
+	if err != nil || jwks == nil {
+		s := fmt.Sprintf("Failed to get jwks, err %s", err.Error())
+		return nil, log.LogAndError(SOURCE_OAUTH2_SERVICE, s)
+	}
+
+	findJwk()	
+	if jwk != nil {
+		return jwk, nil	
+	}
+
+	// Try refetch before failing
+	jwks, err = o.authServerGateway.GetJWKS(ctx, true)
+	if err != nil || jwks == nil {
+		s := fmt.Sprintf("Failed to get jwks, err %s", err.Error())
+		return nil, log.LogAndError(SOURCE_OAUTH2_SERVICE, s)
+	}
+	
+	findJwk()
+	if jwk != nil {
+		return jwk, nil
+	}
+	s := fmt.Sprintf("No matching key candidate for alg %s and kid %s", header.Alg, header.KeyID)
+	return nil, log.LogAndError(SOURCE_OAUTH2_SERVICE, s)
+
+}
+
 // https://www.rfc-editor.org/info/rfc7519/#section-7 and
 // https://www.rfc-editor.org/info/rfc7515#section-5.2
 // Return claims, error, expired 
@@ -178,33 +234,11 @@ func (o *Oauth2Service) RunAccessTokenVerification(ctx context.Context, accessTo
 		return nil, log.LogAndError(SOURCE_OAUTH2_SERVICE, s), false
 	}
 
-	// Get JWKS list 
-	jwks, err := o.authServerGateway.GetJWKS(ctx)
+	// Find JWK
+	jwk, err := o.FindMatchingJwk(ctx, &header)
 	if err != nil {
-		s := fmt.Sprintf("Failed to get jwks, err %s", err.Error())
-		return nil, log.LogAndError(SOURCE_OAUTH2_SERVICE, s), false
-	}
-	var jwk *models.JWK = nil
-	// Case 1: key id unspecified
-	if header.KeyID != "" {
-		for _, jwkCandidate := range jwks.Keys {
-			if jwkCandidate.Algorithm == header.Alg {
-				jwk = &jwkCandidate
-				break
-			}
-		}
-	} else {
-		// Case 2: key id specified
-		for _, jwkCandidate := range jwks.Keys {
-			if jwkCandidate.Algorithm == header.Alg && jwkCandidate.KeyID == header.KeyID {
-				jwk = &jwkCandidate
-			}
-		}
-	}
-	if jwk == nil {
-		s := fmt.Sprintf("No matching key candidate for alg %s and kid %s", header.Alg, header.KeyID)
-		return nil, log.LogAndError(SOURCE_OAUTH2_SERVICE, s), false
-	}
+		return nil, err, false
+	}	
 
 	// Validate
 	var validationErr error = nil
@@ -231,11 +265,7 @@ func (o *Oauth2Service) RunAccessTokenVerification(ctx context.Context, accessTo
 	}
 
 	// Validate issuer (iss) and authorized party (azp)
-	println("-----")
-	println(claims.Issuer)
-	println(o.config.Issuer)
-	println("-----")
-	if claims.Issuer != o.config.Issuer {
+	if claims.Issuer != o.config.Issuer && !o.config.IsDev {
 		s := fmt.Sprintf("Invalid issuer %s", claims.Issuer)
 		return nil, log.LogAndError(SOURCE_OAUTH2_SERVICE, s), false
 	}
@@ -317,6 +347,7 @@ func (o *Oauth2Service) CheckAdmin(ctx context.Context, token *models.Token, get
 
 	if needsRefreshed {
 		return &models.AuthResult{
+			OK: true,
 			Expired: true,
 		}
 	}
@@ -366,6 +397,7 @@ func (o *Oauth2Service) CheckUser(ctx context.Context, token *models.Token, gete
 
 	if needsRefreshed {
 		return &models.AuthResult{
+			OK: true,
 			Expired: true,
 		}
 	}
@@ -406,6 +438,7 @@ func (o *Oauth2Service) CheckSpecificUser(ctx context.Context, username string, 
 
 	if needsRefreshed {
 		return &models.AuthResult{
+			OK: true,
 			Expired: true,
 		}
 	}
@@ -444,6 +477,7 @@ func (o *Oauth2Service) GetToken(ctx context.Context, code string, sessionId str
 
 	_, found, err := o.sessionStore.Get(ctx, sessionId)
 	if err != nil || !found {
+		log.Log(SOURCE_OAUTH2_SERVICE, fmt.Sprintf("Session missing for code %s during oauth callback", code), log.WARNING)
 		return &models.TokenExchangeResult{
 			OK:     false,
 			Status: http.StatusUnauthorized,

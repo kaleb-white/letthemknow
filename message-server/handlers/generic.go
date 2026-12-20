@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/kaleb-white/letthemknow/message-server/interfaces"
 	"github.com/kaleb-white/letthemknow/message-server/log"
 	"github.com/kaleb-white/letthemknow/message-server/models"
 	"github.com/kaleb-white/letthemknow/message-server/utils"
@@ -13,7 +14,7 @@ import (
 
 func GenericReadHandler[
 	N any,
-	S models.ReadEnabledStore[N],
+	S interfaces.ReadEnabledStore[N],
 ](
 	store S,
 	getenv func(string) string,
@@ -50,7 +51,7 @@ func GenericReadHandler[
 
 func GenericDeleteHandler[
 	N any,
-	S models.DeleteEnabledStore[N],
+	S interfaces.DeleteEnabledStore[N],
 ](
 	store S,
 	getenv func(string) string,
@@ -94,8 +95,8 @@ func GenericDeleteHandler[
 
 func GenericWriteHandler[
 	N any,
-	M models.IdentifiableValidatable[N],
-	S models.WriteEnabledStore[N],
+	M interfaces.IdentifiableValidatable[N],
+	S interfaces.WriteEnabledStore[N],
 ](
 	store S,
 	getenv func(string) string,
@@ -150,8 +151,8 @@ func GenericWriteHandler[
 
 func GenericWriteByIdHandler[
 	N any,
-	M models.IdentifiableValidatable[N],
-	S models.ReadWriteEnabledStore[N],
+	M interfaces.IdentifiableValidatable[N],
+	S interfaces.ReadWriteEnabledStore[N],
 ](
 	store S,
 	getenv func(string) string,

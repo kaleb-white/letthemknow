@@ -3,13 +3,13 @@ package handlers
 import (
 	"context"
 
-	"github.com/kaleb-white/letthemknow/message-server/models"
+	"github.com/kaleb-white/letthemknow/message-server/interfaces"
 	"github.com/kaleb-white/letthemknow/message-server/utils"
 )
 
 func ReadFromStoreWithContext[
 	N any,
-	S models.ReadEnabledStore[N],
+	S interfaces.ReadEnabledStore[N],
 ](
 	id uint64,
 	store S,
@@ -23,7 +23,7 @@ func ReadFromStoreWithContext[
 
 func DeleteFromStoreWithContext[
 	N any,
-	S models.ReadEnabledStore[N],
+	S interfaces.ReadEnabledStore[N],
 ](
 	id uint64,
 	store S,
@@ -37,7 +37,7 @@ func DeleteFromStoreWithContext[
 
 func WriteToStoreWithContext[
 	N any,
-	S models.WriteEnabledStore[N],
+	S interfaces.WriteEnabledStore[N],
 ](
 	obj *N,
 	store S,

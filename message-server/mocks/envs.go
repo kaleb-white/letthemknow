@@ -16,6 +16,12 @@ func OauthEnvBuilder(remap map[string]string, exclude []string) func(string) str
 				return "localhost"
 			case "KEYCLOAK_PORT":
 				return "8080"
+			case "KEYCLOAK_PROXY_PREFIX":
+				return "/as/"
+			case "KEYCLOAK_DIRECT_URL":
+				return "localhost:8080"
+			case "KEYCLOAK_PROXY_URL":
+				return "localhost:2000/as/"
 			case "KC_CLIENT_POOL_ID":
 				return "letthemknow-client-pool"
 			case "CLIENT_POOL_ID":
@@ -36,10 +42,12 @@ func OauthEnvBuilder(remap map[string]string, exclude []string) func(string) str
 				return "http://localhost:2000/api/auth/callback"
 			case "KEYCLOAK_LOGOUT_URL":
 				return "http://localhost:2000/api/auth/logout"
-			case "KEYCLOAK_ISSUER":
-				return "http://127.0.0.1:8080/realms/letthemknow"
 			case "ISSUER":
 				return "http://127.0.0.1:8080/realms/letthemknow"
+			case "API_PROXY_URL":
+				return "http://127.0.0.1:2000"
+			case "ENV":
+				return "dev"
 			default:
 				return ""
 		}

@@ -16,7 +16,7 @@ type WriteEnabledStore[T any] interface {
 }
 
 type ReadEnabledStore[T any] interface {
-	Readyable
+	Ready() bool
 	Init(context.Context) error
 	Read(context.Context, uint64) (T, utils.StoreError)
 	// The environment configured timeout. Pass getenv function.

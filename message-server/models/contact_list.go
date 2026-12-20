@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/kaleb-white/letthemknow/message-server/interfaces"
 	"github.com/kaleb-white/letthemknow/message-server/utils"
 )
 
@@ -20,6 +21,7 @@ type ContactList struct {
 }
 
 type ContactListStore interface {
+	interfaces.Readyable
 	Init(context.Context) error
 	Read(context.Context, uint64) (ContactList, utils.StoreError)
 	Write(context.Context, *ContactList) (uint64, utils.StoreError)

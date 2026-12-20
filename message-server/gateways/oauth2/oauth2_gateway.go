@@ -12,7 +12,7 @@ type Oauth2 interface {
 	interfaces.Readyable
 	Init(ctx context.Context, codeStore interfaces.KeyValueStore[models.OIDCSession], getenv func(string) string) error
 
-	GetJWKS(ctx context.Context) (*models.JWKS, error)
+	GetJWKS(ctx context.Context, forceRefresh bool) (*models.JWKS, error)
 
 	AuthRedirectURL(flowFinishedRedirectUrl string) (*url.URL, error)
 	LogoutRedirectURL(token *models.Token) (*url.URL, error)

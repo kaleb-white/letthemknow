@@ -49,7 +49,7 @@ func (_ ContactListStore) Init(ctx context.Context) error {
 	return nil
 }
 
-func (cl ContactListStore) Ready() bool {
+func (_ ContactListStore) Ready() bool {
 	return contactListStoreReady
 }
 

@@ -11,10 +11,12 @@ const userId = "{" + ROUTE_USER_ID_SLUG + "}"
 
 /* ---- Auth ---- */
 const authPrefix = "/api/" + API_VERSION + "/auth" 
+const ROUTE_OAUTH_CALLBACK_RAW = authPrefix + "/callback"
 const ROUTE_OAUTH_CALLBACK = "GET " + authPrefix + "/callback"
-const ROUTE_LOGIN = "GET /api/" + authPrefix + "/login"
-const ROUTE_LOGOUT = "GET /api/" + authPrefix + "/logout"
-const ROUTE_REFRESH_TOKEN = "GET /api/" + authPrefix + "/refreshToken"
+const ROUTE_OAUTH_LOGIN = "GET " + authPrefix + "/login"
+const ROUTE_OAUTH_LOGOUT_RAW = authPrefix + "/login"
+const ROUTE_OAUTH_LOGOUT = "GET " + authPrefix + "/logout"
+const ROUTE_OAUTH_REFRESH_TOKEN = "GET " + authPrefix + "/refreshToken"
 
 /* ---- Landings ---- */
 const ROUTE_USER_LANDING = "/user/landing"

@@ -297,6 +297,10 @@ func (s ContactStoreThatWillWriteById) Ready() bool {
 	return true
 }
 
+func (s ContactStoreThatWillWriteById) Read(c context.Context, _ uint64) (models.Contact, utils.StoreError) {
+	return models.Contact{}, nil
+}
+
 func (s ContactStoreThatWillWriteById) Write(c context.Context, new *models.Contact) (uint64, utils.StoreError) {
 	if new.Id == writeableContactWithId1.Id {
 		writeableContactWithId1 = *new

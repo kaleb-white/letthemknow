@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -17,29 +18,20 @@ import (
 
 const SOURCE_AUTH_MIDDLEWARE string = "auth_middleware"
 
-// Reads token, attaches it to context, and writes token after postceding requests are finished.
+// Starts auth flow if no token
 func RequiresToken(h http.Handler, gateway gateways.Oauth2) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request){
 		requestTimeToken := oauthhttp.ReadToken(r, SOURCE_AUTH_MIDDLEWARE)
 		if requestTimeToken == nil {
-			err := oauthhttp.StartFlow(w, r, gateway, "")
+			err := oauthhttp.StartFlow(w, r, gateway, r.URL.String())
 			if err != nil {
 				utils.EncodeHttpError("Internal server error", http.StatusInternalServerError, w, r)
 			}	
 			return 
 		}
 
-		r = r.WithContext(context.WithValue(r.Context(), constants.REQUEST_CONTEXT_TOKEN_KEY, *requestTimeToken))
-
+		oauthhttp.WriteToken(w, requestTimeToken, SOURCE_AUTH_MIDDLEWARE)
 		h.ServeHTTP(w, r)
-		
-		responseTimeToken, ok := r.Context().Value(constants.REQUEST_CONTEXT_TOKEN_KEY).(models.Token)
-		if !ok {
-			utils.EncodeHttpError("Internal server error", http.StatusInternalServerError, w, r)
-			return
-		}
-
-		oauthhttp.WriteToken(w, &responseTimeToken, SOURCE_AUTH_MIDDLEWARE)
 	})
 }
 
@@ -49,11 +41,20 @@ func stampAuthErrorsIfNeeded(w http.ResponseWriter, r *http.Request, authResult 
 		return false
 	}
 	
-	utils.EncodeHttpError(authResult.Error.Error(), authResult.Status, w, r)
+	status := authResult.Status
+	if status == 0 {
+		status = http.StatusInternalServerError
+	}
+
+	err := authResult.Error
+	if err == nil {
+		err = errors.New("Unknown error")
+	}
+	utils.EncodeHttpError(err.Error(), status, w, r)
 
 	// StatusUnauthorized is really the only expected status here
 	if authResult.Status != http.StatusUnauthorized {
-		log.Log(SOURCE_AUTH_MIDDLEWARE, fmt.Sprintf("Non-unauthorized error during auth, err %s", authResult.Error.Error()), log.WARNING)
+		log.Log(SOURCE_AUTH_MIDDLEWARE, fmt.Sprintf("Non-unauthorized error during auth, err %s", err.Error()), log.WARNING)
 	}
 
 	return true
@@ -62,9 +63,10 @@ func stampAuthErrorsIfNeeded(w http.ResponseWriter, r *http.Request, authResult 
 // Refreshes token. 
 // Returns true when request should not continue.
 func refreshTokenIfNeeded(w http.ResponseWriter, r *http.Request, getenv func(string) string, gateway gateways.Oauth2, authResult *models.AuthResult, token *models.Token) bool {
-	if authResult.OK || !authResult.Expired {
+	if !authResult.Expired {
 		return false
 	}
+	
 	newToken, err := gateway.RefreshTokenForToken(r.Context(), getenv, token)
 	if err != nil {
 		log.Log(SOURCE_AUTH_MIDDLEWARE, fmt.Sprintf("Error during token refresh, error %s", err.Error()))
@@ -73,7 +75,7 @@ func refreshTokenIfNeeded(w http.ResponseWriter, r *http.Request, getenv func(st
 	}
 
 	oauthhttp.WriteToken(w, newToken, SOURCE_AUTH_MIDDLEWARE)
-	return false
+	return true
 }
 
 // Redirects expired and unrefreshable tokens.
@@ -109,6 +111,8 @@ func IsSluggedUser(h http.Handler, userIdSlug string, service services.Oauth2, g
 
 		// Get token from context
 		token := oauthhttp.ReadToken(r, SOURCE_AUTH_MIDDLEWARE)
+		println("token.AccessToken")
+		println(token.AccessToken)
 		if token == nil {
 			log.Log(SOURCE_AUTH_MIDDLEWARE, "Failed to read token from context during authentication, check routes", log.ERROR)
 			utils.EncodeHttpError("Internal server error", http.StatusInternalServerError, w, r)
@@ -116,11 +120,17 @@ func IsSluggedUser(h http.Handler, userIdSlug string, service services.Oauth2, g
 		}
 
 		// Check username against token
-		authResult := service.CheckSpecificUser(r.Context(), userId, token)
+		authResult := service.CheckSpecificUser(r.Context(), userId, token, getenv)
 		if (
 			expiredRedirectIfNeeded(w, r, gateway, authResult, token) || 
 			stampAuthErrorsIfNeeded(w, r, authResult) ||
 			refreshTokenIfNeeded(w, r, getenv, gateway, authResult, token)) {
+			return
+		}
+
+		// Check if users match
+		if authResult.Claims.Username != userId {
+			utils.EncodeHttpError("Unauthorized", http.StatusUnauthorized, w, r)
 			return
 		}
 		
@@ -143,7 +153,7 @@ func IsUser(h http.Handler, service services.Oauth2, gateway gateways.Oauth2, ge
 		}
 
 		// Check token 
-		authResult := service.CheckUser(r.Context(), token)
+		authResult := service.CheckUser(r.Context(), token, getenv)
 		if (
 			expiredRedirectIfNeeded(w, r, gateway, authResult, token) || 
 			stampAuthErrorsIfNeeded(w, r, authResult) ||
@@ -167,7 +177,7 @@ func IsAdmin(h http.Handler, service services.Oauth2, gateway gateways.Oauth2, g
 		}
 
 		// Check username against token
-		authResult := service.CheckAdmin(r.Context(), token)
+		authResult := service.CheckAdmin(r.Context(), token, getenv)
 		if (
 			expiredRedirectIfNeeded(w, r, gateway, authResult, token) || 
 			stampAuthErrorsIfNeeded(w, r, authResult) ||

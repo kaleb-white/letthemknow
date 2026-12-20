@@ -69,7 +69,7 @@ func logAuthResponseError(err string) (string, int) {
 }
 
 // https://www.rfc-editor.org/info/rfc6749/#section-4.1.2
-func HandleCallback(service services.Oauth2) http.Handler {
+func HandleCallback(service services.Oauth2, getenv func(string) string) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			// Check query params
@@ -82,7 +82,7 @@ func HandleCallback(service services.Oauth2) http.Handler {
 
 			code := r.URL.Query().Get("code")			
 			if code == "" {
-				log.Log(SOURCE_AUTH_HANDLER, "Token exchange request without user or err", log.WARNING)
+				log.Log(SOURCE_AUTH_HANDLER, "Token exchange request without code or err", log.WARNING)
 				utils.EncodeHttpError("Unauthorized", http.StatusUnauthorized, w, r)
 			}
 
@@ -93,15 +93,27 @@ func HandleCallback(service services.Oauth2) http.Handler {
 			}
 
 			// Pull out sessionId and exchange token
-			sessionId, redirectUrl := oauthhttp.DetachRedirectFromState(state)
+			_, redirectUrl := oauthhttp.DetachRedirectFromState(state)
 			if redirectUrl == "" {
 				redirectUrl = constants.ROUTE_USER_LANDING
 			}
 			
-			exchangeResult := service.GetToken(r.Context(), code, sessionId)
+			exchangeResult := service.GetToken(r.Context(), code, state, getenv)
+
+			if exchangeResult == nil {
+				s := "No result returned while exchanging code for token"
+				log.Log(SOURCE_AUTH_HANDLER, s, log.WARNING)
+				utils.EncodeHttpError(s, http.StatusInternalServerError, w, r)
+				return
+			}
 			
-			if !exchangeResult.OK {
-				log.Log(SOURCE_AUTH_HANDLER, fmt.Sprintf("Error while exchanging code for token, error %s", exchangeResult.Error.Error()), log.WARNING)
+			if !exchangeResult.OK && exchangeResult.Error != nil {
+				log.Log(SOURCE_AUTH_HANDLER, fmt.Sprintf("Error while exchanging code for token, err %s", exchangeResult.Error.Error()), log.WARNING)
+				utils.EncodeHttpError(exchangeResult.Error.Error(), exchangeResult.Status, w, r)
+				return
+			}
+
+			if !exchangeResult.OK && exchangeResult.Error == nil {
 				utils.EncodeHttpError(exchangeResult.StatusMesssage, exchangeResult.Status, w, r)
 				return
 			}
@@ -113,7 +125,7 @@ func HandleCallback(service services.Oauth2) http.Handler {
 			}
 
 			oauthhttp.WriteToken(w, exchangeResult.JWT, SOURCE_AUTH_HANDLER)
-			http.Redirect(w, r, redirectUrl, http.StatusTemporaryRedirect)
+			http.Redirect(w, r, redirectUrl, http.StatusFound)
 		},
 	)
 }
@@ -123,7 +135,7 @@ func HandleLogout(getenv func(string) string, gateway gateways.Oauth2) http.Hand
 		func(w http.ResponseWriter, r *http.Request) {
 			token := oauthhttp.ReadToken(r, SOURCE_AUTH_HANDLER)
 			if token == nil {
-				utils.EncodeHttpError("Bad request", http.StatusBadRequest, w, r)
+				utils.EncodeHttpError("Unauthorized", http.StatusUnauthorized, w, r)
 				return
 			}
 

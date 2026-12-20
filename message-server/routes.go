@@ -19,13 +19,13 @@ func AddRoutes(
 	// Middleware - auth
 	requiresToken := func(h http.Handler) http.Handler { return middleware.RequiresToken(h, config.Oauth2Gateway) }
 	requiresUser := func(h http.Handler) http.Handler { return middleware.IsUser(h, config.Oauth2Service, config.Oauth2Gateway, os.Getenv) }
-	requiresSpecificUser := func(h http.Handler) http.Handler { return middleware.IsSluggedUser(h, constants.REQUEST_CONTEXT_USERNAME_KEY, config.Oauth2Service, config.Oauth2Gateway, os.Getenv) }
+	requiresSpecificUser := func(h http.Handler) http.Handler { return middleware.IsSluggedUser(h, constants.ROUTE_USER_ID_SLUG, config.Oauth2Service, config.Oauth2Gateway, os.Getenv) }
 
 	// Middleware - other
 	hasIdSlug := func(h http.Handler) http.Handler { return middleware.HasSlugs(h, []string{constants.ROUTE_OBJECT_ID_SLUG}) }
 
 	// Handlers - auth
-	handleCallback := handlers.HandleCallback(config.Oauth2Service)
+	handleCallback := handlers.HandleCallback(config.Oauth2Service, getenv)
 	handleLogin := handlers.HandleLogin(config.Oauth2Gateway)
 	handleLogout := handlers.HandleLogout(os.Getenv, config.Oauth2Gateway)
 	handleRefresh := handlers.HandleRefresh(config.Oauth2Gateway, os.Getenv)
@@ -47,6 +47,9 @@ func AddRoutes(
 	handleAddContactToList := handlers.HandleAddContactsToContactList(config.ContactListStore, config.ContactStore, os.Getenv)
 	handleRemoveContactFromList := handlers.HandleRemoveContactsFromContactList(config.ContactListStore, os.Getenv)
 
+	// Default
+	handle404 := handlers.Handle404()
+
 
 	/* ---- Chains ---- */
 	baseChain := middleware.Chain{middleware.DebugLogRequest}
@@ -63,18 +66,22 @@ func AddRoutes(
 
 	/* ---- Auth ---- */
 	// Callback
-	mux.Handle(constants.ROUTE_OAUTH_CALLBACK, handleCallback)
+	mux.Handle(constants.ROUTE_OAUTH_CALLBACK, 
+		baseChain.Then(handleCallback),
+	)
 
 	// Login
-	mux.Handle(constants.ROUTE_LOGIN, handleLogin)
+	mux.Handle(constants.ROUTE_OAUTH_LOGIN, 
+		baseChain.Then(handleLogin),
+	)
 
 	// Logout
-	mux.Handle(constants.ROUTE_LOGOUT, 
+	mux.Handle(constants.ROUTE_OAUTH_LOGOUT, 
 		isAuthenticatedUser.Then(handleLogout),
 	)
 
 	// Refresh
-	mux.Handle(constants.ROUTE_REFRESH_TOKEN,
+	mux.Handle(constants.ROUTE_OAUTH_REFRESH_TOKEN,
 		isAuthenticatedUser.Then(handleRefresh),
 	)
 
@@ -135,4 +142,7 @@ func AddRoutes(
 	mux.Handle(constants.ROUTE_CONTACT_LIST_REMOVE_CONTACTS,
 		isResourceOwner.Then(hasId.Then(handleRemoveContactFromList)),
 	)
+
+	/* ----- Catch-all ----- */
+	mux.Handle("/", baseChain.Then(handle404))
 }

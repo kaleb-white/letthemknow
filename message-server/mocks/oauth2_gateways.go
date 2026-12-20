@@ -17,7 +17,7 @@ import (
 	"github.com/kaleb-white/letthemknow/message-server/models"
 )
 
-type Oauth2GatewayAlwaysAdmin struct {
+type Oauth2GatewayMock struct {
 	getenv     func(string) string
 	codeStore  interfaces.KeyValueStore[models.OIDCSession]
 	privateKey *rsa.PrivateKey
@@ -25,7 +25,7 @@ type Oauth2GatewayAlwaysAdmin struct {
 	ready bool
 }
 
-func (o *Oauth2GatewayAlwaysAdmin) Init(ctx context.Context, codeStore interfaces.KeyValueStore[models.OIDCSession], getenv func(string) string) error {
+func (o *Oauth2GatewayMock) Init(ctx context.Context, codeStore interfaces.KeyValueStore[models.OIDCSession], getenv func(string) string) error {
 	o.codeStore = codeStore
 	o.getenv = getenv
 	pk, err := rsa.GenerateKey(rand.Reader, 1024)
@@ -40,20 +40,20 @@ func (o *Oauth2GatewayAlwaysAdmin) Init(ctx context.Context, codeStore interface
 	return nil
 }
 
-func (o *Oauth2GatewayAlwaysAdmin) Ready() bool {
+func (o *Oauth2GatewayMock) Ready() bool {
 	return o.ready
 }
 
-func (o *Oauth2GatewayAlwaysAdmin) SetKeys(pk *rsa.PrivateKey) {
+func (o *Oauth2GatewayMock) SetKeys(pk *rsa.PrivateKey) {
 	o.privateKey = pk
 	o.publicKey = pk.PublicKey
 }
 
-func (o *Oauth2GatewayAlwaysAdmin) GetJWKS(ctx context.Context) (*models.JWKS, error) {
+func (o *Oauth2GatewayMock) GetJWKS(ctx context.Context) (*models.JWKS, error) {
 	return MakeJWKS(o.publicKey.N, o.publicKey.E), nil	
 }
 
-func (o *Oauth2GatewayAlwaysAdmin) AuthRedirectURL(state string) (*url.URL, error) {
+func (o *Oauth2GatewayMock) AuthRedirectURL(state string) (*url.URL, error) {
 	return authRedirectURL(state, o.codeStore)
 }
 
@@ -68,9 +68,9 @@ func toString(r reflect.Value) string {
 	}
 }
 
-func (o *Oauth2GatewayAlwaysAdmin) LogoutRedirectURL(token *models.Token) (*url.URL, error) {
+func (o *Oauth2GatewayMock) LogoutRedirectURL(token *models.Token) (*url.URL, error) {
 	values := url.Values{}
-	t := reflect.ValueOf(token)
+	t := reflect.ValueOf(*token)
 	for k, v := range t.Fields() {
 		values[k.Name] = []string{toString(v)}
 	}
@@ -93,7 +93,7 @@ func MakeAccessToken(header string, body string, pk *rsa.PrivateKey) (string, er
 	return headerUrlEncoded + "." + bodyUrlEncoded + "." + signatureUrlEncoded, nil
 }
 
-func (o *Oauth2GatewayAlwaysAdmin) CodeForToken(ctx context.Context, getenv func(string) string, authCode string, sessionId string) (*models.Token, error) {
+func (o *Oauth2GatewayMock) CodeForToken(ctx context.Context, getenv func(string) string, authCode string, sessionId string) (*models.Token, error) {
 	err := o.codeStore.Delete(ctx, "sessionId")
 	if err != nil {
 		return nil, err
@@ -115,8 +115,10 @@ func (o *Oauth2GatewayAlwaysAdmin) CodeForToken(ctx context.Context, getenv func
 	}, nil
 }
 
-func (o *Oauth2GatewayAlwaysAdmin) RefreshTokenForToken(ctx context.Context, getenv func(string) string, token *models.Token) (*models.Token, error) {
-	return nil, nil
+func (o *Oauth2GatewayMock) RefreshTokenForToken(ctx context.Context, getenv func(string) string, token *models.Token) (*models.Token, error) {
+	return &models.Token{
+		AccessToken: "a new token",
+	}, nil
 }
 
 func extractInt(claim any) (int, bool) {
@@ -142,7 +144,7 @@ func extractInt(claim any) (int, bool) {
 	}
 }
 
-func (o *Oauth2GatewayAlwaysAdmin) ExtractClaims(claims map[string]any) (*models.Claims, error) {
+func (o *Oauth2GatewayMock) ExtractClaims(claims map[string]any) (*models.Claims, error) {
 	exp, ok := extractInt(claims["exp"])
 	if !ok {
 		return nil, fmt.Errorf("Expiration not found or not int in claims, exp %d", exp)
@@ -167,6 +169,6 @@ func (o *Oauth2GatewayAlwaysAdmin) ExtractClaims(claims map[string]any) (*models
 	}, nil
 }
 
-func (o *Oauth2GatewayAlwaysAdmin) IsUserInGroup(claims *models.Claims, group string) bool {
+func (o *Oauth2GatewayMock) IsUserInGroup(claims *models.Claims, group string) bool {
 	return true
 }

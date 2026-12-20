@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/kaleb-white/letthemknow/message-server/interfaces"
 	"github.com/kaleb-white/letthemknow/message-server/utils"
 )
 
@@ -20,6 +21,7 @@ type ContactDetail struct {
 }
 
 type ContactDetailStore interface {
+	interfaces.Readyable
 	Init(context.Context) error
 	Read(context.Context, uint64) (ContactDetail, utils.StoreError)
 	Delete(context.Context, uint64) (uint64, utils.StoreError)

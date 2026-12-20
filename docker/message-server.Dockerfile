@@ -23,7 +23,8 @@ RUN mkdir -p /data/ && touch /data/db.sqlite && mkdir -p /data/tmp
 WORKDIR /message-server
 
 ENV CGO_ENABLED=1
-RUN --mount=type=cache,target="/root/.cache/go-build" go build -race ./...
+# Note: cannot use catchall ./... here: go build will not exit until all packages are built if build all files are specified
+RUN --mount=type=cache,target="/root/.cache/go-build" go build -x -race dependencies.go routes.go main.go
 
 CMD ["go", "test", "./..."]
 
@@ -33,9 +34,14 @@ FROM alpine:latest AS build
 RUN apk add go && \
 		apk add sqlite
 
-COPY --from=init /message-server /message-server
-
 WORKDIR /message-server
+
+
+COPY --from=init /message-server/go.* /message-server/
+
+RUN go mod download
+
+COPY --from=init /message-server /message-server
 
 ENV CGO_ENABLED=1
 RUN --mount=type=cache,target="/root/.cache/go-build" go build -race -o /bin/message-server ./*.go 
@@ -43,10 +49,14 @@ RUN --mount=type=cache,target="/root/.cache/go-build" go build -race -o /bin/mes
 ###### Run ######
 FROM alpine:latest AS api
 
+# Source env
+COPY ../.env .
+RUN set -a && source .env && set +a
+
 # Persist data
 VOLUME /data/
 RUN mkdir -p /data/ && touch /data/db.sqlite
 
 COPY --from=build /bin/message-server /bin/message-server
 
-CMD ["sh", "-c", "/bin/message-server 2>&1"]
+CMD ["sh", "-c", "set -a && source .env && set +a && /bin/message-server 2>&1"]

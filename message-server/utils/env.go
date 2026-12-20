@@ -35,3 +35,17 @@ func ParseEnvInt(getenv func(string) string, key string, base string) (int, erro
 	intValue, parseErr := strconv.Atoi(value)
 	return intValue, notFoundErr, parseErr
 }
+
+func IsDev(getenv func(string) string) bool {
+	if getenv("ENV") == "dev" {
+		return true
+	}
+	return false
+}
+
+func EnvAppropriateHttpProtocol(getenv func(string) string) string {
+	if IsDev(getenv) {
+		return "http://"
+	}
+	return "https://"
+}

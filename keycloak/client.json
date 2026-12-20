@@ -1,0 +1,44 @@
+{
+	"protocol": "openid-connect",
+	"clientId": "${KC_CLIENT_POOL_ID}",
+	"name": "Letthemknow Client Pool",
+	"description": "",
+	"publicClient": false,
+	"authorizationServicesEnabled": false,
+	"serviceAccountsEnabled": false,
+	"implicitFlowEnabled": false,
+	"directAccessGrantsEnabled": true,
+	"standardFlowEnabled": true,
+	"frontchannelLogout": true,
+	"attributes": {
+		"saml_idp_initiated_sso_url_name": "",
+		"standard.token.exchange.enabled": false,
+		"oauth2.jwt.authorization.grant.enabled": false,
+		"oauth2.device.authorization.grant.enabled": false,
+		"oidc.ciba.grant.enabled": false,
+		"pkce.code.challenge.method": "S256",
+		"dpop.bound.access.tokens": "false",
+		"post.logout.redirect.uris": "http://${URL}:${NGINX_PORT}/api/*"
+	},
+	"alwaysDisplayInConsole": false,
+	"rootUrl": "",
+	"baseUrl": "",
+	"redirectUris": ["http://${URL}:${NGINX_PORT}/api/*"],
+	"webOrigins": [""],
+  "defaultClientScopes": [
+    "web-origins",
+    "acr",
+    "profile",
+    "roles",
+    "basic",
+    "email"
+  ],
+  "optionalClientScopes": [
+    "address",
+    "phone",
+    "organization",
+    "offline_access",
+    "groups",
+    "microprofile-jwt"
+  ]
+}

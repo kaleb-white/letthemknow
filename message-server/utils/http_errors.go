@@ -8,8 +8,8 @@ import (
 )
 
 type HttpError struct {
-	Error  string
-	Status int
+	Error  string `json:"error"`
+	Status int    `json:"status"`
 }
 
 const SOURCE_HTTP_ERROR string = "http_error"

@@ -104,11 +104,11 @@ func TestGenericDeleteHandlerGoldenPath(t *testing.T) {
 		return
 	}
 
-	var receivedContact uint64
+	var receivedContact models.IdResponse
 
 	err := json.NewDecoder(rr.Result().Body).Decode(&receivedContact)
 	if err != nil {
-		t.Errorf("Binary -> uint64 failed, %s", err.Error())
+		t.Errorf("Binary -> models.IdResponse failed, %s", err.Error())
 		return
 	}
 
